@@ -311,8 +311,8 @@ function doPost(e) {
                             </button>
                         </div>
                         <div class="grid grid-cols-2 gap-3">
-                            <input type="text" id="weather-select" value="" class="w-full bg-[#FAF8F5] border border-[#DED8CE] rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-[#8C6D46]" placeholder="沒原始內容">
-                            <input type="text" id="temp-input" value="" class="w-full bg-[#FAF8F5] border border-[#DED8CE] rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-[#8C6D46]" placeholder="沒原始內容">
+                            <input type="text" id="weather-select" value="" class="w-full bg-[#FAF8F5] border border-[#DED8CE] rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-[#8C6D46]" placeholder="沒有原始內容">
+                            <input type="text" id="temp-input" value="" class="w-full bg-[#FAF8F5] border border-[#DED8CE] rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-[#8C6D46]" placeholder="沒有原始內容">
                         </div>
                     </div>
 
@@ -326,31 +326,31 @@ function doPost(e) {
                         </div>
                         <div class="bg-[#FAF8F5] border border-[#DED8CE] rounded-xl p-3.5 space-y-2">
                             <div class="flex items-center justify-between text-xs text-[#7A756E]">
-                                <span id="lunar-date-str" class="font-semibold text-[#2C2A29] serif text-sm">沒原始內容</span>
-                                <span id="lunar-ganzhi" class="font-mono">沒原始內容</span>
+                                <span id="lunar-date-str" class="font-semibold text-[#2C2A29] serif text-sm">沒有原始內容</span>
+                                <span id="lunar-ganzhi" class="font-mono">沒有原始內容</span>
                             </div>
                             <div class="grid grid-cols-2 gap-2 pt-1">
                                 <div>
                                     <span class="inline-block text-xs bg-emerald-100 text-emerald-800 px-1.5 py-0.5 rounded font-medium mb-1">宜</span>
-                                    <input type="text" id="almanac-yi" value="" placeholder="沒原始內容" class="w-full bg-white border border-[#E6E1D6] rounded-lg px-2.5 py-1.5 text-xs">
+                                    <input type="text" id="almanac-yi" value="" placeholder="沒有原始內容" class="w-full bg-white border border-[#E6E1D6] rounded-lg px-2.5 py-1.5 text-xs">
                                 </div>
                                 <div>
                                     <span class="inline-block text-xs bg-rose-100 text-rose-800 px-1.5 py-0.5 rounded font-medium mb-1">忌</span>
-                                    <input type="text" id="almanac-ji" value="" placeholder="沒原始內容" class="w-full bg-white border border-[#E6E1D6] rounded-lg px-2.5 py-1.5 text-xs">
+                                    <input type="text" id="almanac-ji" value="" placeholder="沒有原始內容" class="w-full bg-white border border-[#E6E1D6] rounded-lg px-2.5 py-1.5 text-xs">
                                 </div>
                             </div>
                         </div>
                     </div>
 
-                    <!-- 3. 人和：昨天日誌 ~/Obsidian/zenlife/Daily -->
+                    <!-- 3. 人和：昨天復盤日誌 ~/Obsidian/zenlife/Notes/Review-YYYY-MM-DD.md -->
                     <div class="mb-5">
                         <div class="flex flex-wrap justify-between items-center gap-1 mb-2">
                             <label class="block text-xs font-semibold uppercase tracking-wider text-[#7A756E]">
-                                【人和】昨天日誌 (<code id="yesterday-filename-hint" class="bg-[#EAE5DB] px-1 rounded text-[11px]">~/Obsidian/zenlife/Daily</code>)
+                                【人和】昨日復盤 (<code id="yesterday-filename-hint" class="bg-[#EAE5DB] px-1 rounded text-[11px]">~/Obsidian/zenlife/Notes/Review-YYYY-MM-DD.md</code>)
                             </label>
                             <div class="flex items-center gap-2">
-                                <button type="button" onclick="pickObsidianDailyFolder()" class="text-xs bg-[#EAE5DB] hover:bg-[#DED8CE] text-[#2C2A29] px-2 py-1 rounded-lg font-medium transition-all" title="選擇 ~/Obsidian/zenlife/Daily 資料夾，自動抓取昨天的 .md 檔">
-                                    📁 連結 Daily 資料夾自動抓昨天
+                                <button type="button" onclick="pickObsidianDailyFolder()" class="text-xs bg-[#EAE5DB] hover:bg-[#DED8CE] text-[#2C2A29] px-2 py-1 rounded-lg font-medium transition-all" title="選擇 ~/Obsidian/zenlife/Notes 資料夾，自動抓取昨天的 Review-YYYY-MM-DD.md 檔">
+                                    📁 連結 Notes 資料夾自動抓昨日復盤
                                 </button>
                                 <label class="cursor-pointer text-xs text-[#8C6D46] hover:underline flex items-center gap-1">
                                     <input type="file" id="obsidian-file-input" accept=".md,.markdown,.txt" class="hidden" onchange="loadObsidianFile(event)">
@@ -373,7 +373,7 @@ function doPost(e) {
                         <!-- 原始純文字 / Markdown 編輯框 -->
                         <textarea id="journal-input" oninput="syncMarkdownPreviewFromInput()" rows="5" class="w-full bg-[#FAF8F5] border border-[#DED8CE] rounded-xl p-3 text-sm leading-relaxed focus:outline-none focus:border-[#8C6D46]" placeholder="沒有昨天日誌"></textarea>
                         <div class="flex justify-between items-center mt-1.5 text-[11px] text-[#8E8880]">
-                            <span id="journal-status-hint">💡 嚴格依據實際匯入之昨日日誌起卦解卦；無檔案顯示「沒有昨天日誌」，無內容顯示「沒有容」。</span>
+                            <span id="journal-status-hint">💡 嚴格依據實際匯入之昨日復盤日誌起卦解卦；無檔案顯示「沒有昨天日誌」，無內容顯示「沒有內容」。</span>
                         </div>
                     </div>
 
@@ -383,22 +383,37 @@ function doPost(e) {
                         <div id="casting-formula-detail" class="leading-relaxed font-mono">計算中...</div>
                     </div>
 
+                    <!-- 自動匯出狀態面板 -->
+                    <div id="auto-export-status-box" class="mb-5 bg-[#FAF8F5] border border-[#DED8CE] rounded-xl p-3 text-[11px] text-[#4A4642] space-y-1.5">
+                        <div class="flex items-center justify-between gap-2">
+                            <label class="flex items-center gap-1.5 font-bold text-[#2C2A29] cursor-pointer select-none">
+                                <input type="checkbox" id="auto-export-toggle" checked onchange="toggleAutoExportSetting()" class="accent-[#8C6D46] rounded">
+                                <span>⚡ 解卦完成後自動匯出 Obsidian 與寫入 Google Docs</span>
+                            </label>
+                            <span id="bridge-mode-badge" class="text-[10px] px-1.5 py-0.5 rounded bg-[#EAE5DB] text-[#6E6A63] font-mono">檢查本機橋接...</span>
+                        </div>
+                        <div class="space-y-1 pl-0.5 text-[11px]">
+                            <div>📥 <strong>Obsidian 匯出：</strong><span id="auto-obsidian-status" class="text-[#7A756E]">等待排盤解卦完成...</span></div>
+                            <div>📄 <strong>Google Docs：</strong><span id="auto-gdoc-status" class="text-[#7A756E]">等待排盤解卦完成...</span></div>
+                        </div>
+                    </div>
+
                     <!-- Action Buttons -->
                     <div class="space-y-3">
-                        <button onclick="castDivination('resonant')" id="btn-cast" class="w-full bg-[#2C2A29] hover:bg-[#403D3B] text-[#F7F5F0] font-medium py-3.5 px-6 rounded-xl shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 serif text-base tracking-widest">
+                        <button onclick="castDivination('resonant', { triggerAutoExport: autoExportEnabled, forceAutoExport: true })" id="btn-cast" class="w-full bg-[#2C2A29] hover:bg-[#403D3B] text-[#F7F5F0] font-medium py-3.5 px-6 rounded-xl shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 serif text-base tracking-widest">
                             <span>☯</span> 依三才實際資料 · 排盤上卦並解卦
                         </button>
                         <div class="flex gap-2">
-                            <button onclick="castDivination('random')" class="w-1/2 bg-[#EAE5DB] hover:bg-[#DED8CE] text-[#2C2A29] text-xs font-medium py-2.5 px-4 rounded-xl transition-all">
+                            <button onclick="castDivination('random', { triggerAutoExport: autoExportEnabled, forceAutoExport: true })" class="w-1/2 bg-[#EAE5DB] hover:bg-[#DED8CE] text-[#2C2A29] text-xs font-medium py-2.5 px-4 rounded-xl transition-all">
                                 🎲 隨機銅錢搖卦 (含動爻)
                             </button>
-                            <button onclick="exportToMarkdown()" id="btn-export" class="w-1/2 bg-[#EAE5DB] hover:bg-[#DED8CE] text-[#2C2A29] text-xs font-medium py-2.5 px-4 rounded-xl transition-all">
-                                📥 匯出 Obsidian 筆記
+                            <button onclick="exportToMarkdown({ silent: false })" id="btn-export" class="w-1/2 bg-[#EAE5DB] hover:bg-[#DED8CE] text-[#2C2A29] text-xs font-medium py-2.5 px-4 rounded-xl transition-all">
+                                📥 重新匯出 Obsidian 筆記
                             </button>
                         </div>
                         <div class="flex gap-2 pt-1">
-                            <button onclick="saveToGoogleDocs()" id="btn-save-gdoc" class="w-2/3 bg-[#8C6D46] hover:bg-[#765B39] text-white text-xs font-medium py-2.5 px-4 rounded-xl shadow-sm transition-all flex items-center justify-center gap-1.5">
-                                <span>📄</span> 寫入 Google Docs 雲端資料夾
+                            <button onclick="saveToGoogleDocs({ silent: false })" id="btn-save-gdoc" class="w-2/3 bg-[#8C6D46] hover:bg-[#765B39] text-white text-xs font-medium py-2.5 px-4 rounded-xl shadow-sm transition-all flex items-center justify-center gap-1.5">
+                                <span>📄</span> 重新寫入 Google Docs 雲端資料夾
                             </button>
                             <a href="https://drive.google.com/drive/u/0/folders/1nNcNK8rKiqP1vaKza-deaizdV_L8ogWb" target="_blank" class="w-1/3 bg-[#FAF8F5] hover:bg-white border border-[#DED8CE] text-[#5A554E] text-xs font-medium py-2.5 px-3 rounded-xl transition-all flex items-center justify-center gap-1">
                                 📂 開啟雲端夾
@@ -510,12 +525,13 @@ function doPost(e) {
                 </div>
 
                 <div class="bg-[#F4EFE6] border border-[#E2D9C8] rounded-xl p-5">
-                    <h3 class="serif font-bold text-base mb-2">✨ 本地端 06:15 自動讀取 `~/Obsidian/zenlife/Daily` 設定步驟</h3>
+                    <h3 class="serif font-bold text-base mb-2">✨ 本地端 06:15 自動讀取 `~/Obsidian/zenlife/Notes/Review-YYYY-MM-DD.md` 設定說明</h3>
                     <ul class="text-xs text-[#4A4642] space-y-2 list-disc list-inside leading-relaxed">
-                        <li><strong>步驟 1（昨天日誌路徑）：</strong>自動讀取 `~/Obsidian/zenlife/Daily` 資料夾中<strong>昨天</strong>（`today - 1 day`）的 `.md` 日誌檔。若無檔案則標示 `沒有昨天日誌`；若檔案無內容則標示 `沒有容`。</li>
-                        <li><strong>步驟 2（06:15 定時執行）：</strong>在終端機執行 `crontab -e`，貼上：<br>
-                            <code class="bg-white px-2 py-1 rounded border border-[#DED8CE] font-mono inline-block mt-1">15 6 * * * GAS_WEBHOOK_URL="您的GAS網址" /usr/bin/python3 ~/Obsidian/zenlife/zenlife_iching_615.py</code>
+                        <li><strong>步驟 1（昨日復盤路徑）：</strong>每天 06:15 由本機排程自動讀取 `~/Obsidian/zenlife/Notes/Review-{昨天日期}.md`，寫入不入版的 `today_context.js` / `today_context.json` 供網頁免授權自動匯入。</li>
+                        <li><strong>步驟 2（macOS LaunchAgent 定時執行）：</strong>透過 `~/Library/LaunchAgents/com.zenlife.yilife-0615.plist` 每天 06:15 執行：<br>
+                            <code class="bg-white px-2 py-1 rounded border border-[#DED8CE] font-mono inline-block mt-1">/opt/homebrew/bin/python3 /Users/linkc/scripts/run_yilife_0615.py</code>
                         </li>
+                        <li><strong>步驟 3（非手動雙重自動輸出）：</strong>啟動本機橋接伺服器 `http://localhost:8000` 並開啟 `yilife.html?auto=1`，解卦完成後自動將 `{今日}-易經晨報.md` 寫入 `~/Obsidian/zenlife/02領域/yi-daily/`（若走瀏覽器下載則由本機監控自動移入該目錄），並同步透過 Google Apps Script 寫入 Google Docs 雲端資料夾。</li>
                     </ul>
                 </div>
             </div>
@@ -528,6 +544,8 @@ function doPost(e) {
         通知訊息
     </div>
 
+    <!-- 本地 06:15 排程產出的昨日復盤資料（已加入 .gitignore，不影響 GitHub Pages） -->
+    <script src="./today_context.js"></script>
     <script>
         // --- 先天八卦序號與二進位對應 (1:乾, 2:兌, 3:離, 4:震, 5:巽, 6:坎, 7:艮, 8:坤) ---
         // Binary: 初爻(左1) -> 二爻(中) -> 三爻(右3)
@@ -655,7 +673,16 @@ function doPost(e) {
         let runtimeGasUrl = "";
         const TARGET_GDRIVE_FOLDER_ID = "1nNcNK8rKiqP1vaKza-deaizdV_L8ogWb";
         let currentJournalCleanText = "";
+        let currentJournalKeyPoints = [];
+        let currentJournalFileName = "";
         let isJournalPreviewMode = false;
+        let isLocalBridgeAvailable = false;
+        let autoExportEnabled = true;
+
+        function getTodayDateStr() {
+            const d = new Date();
+            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        }
 
         function getYesterdayDateStr() {
             const d = new Date();
@@ -663,16 +690,71 @@ function doPost(e) {
             return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
         }
 
+        async function fetchWithTimeout(url, options = {}, timeoutMs = 5000) {
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), timeoutMs);
+            try {
+                return await fetch(url, { ...options, signal: controller.signal });
+            } finally {
+                clearTimeout(timer);
+            }
+        }
+
+        function toggleAutoExportSetting() {
+            const checkbox = document.getElementById('auto-export-toggle');
+            autoExportEnabled = checkbox ? checkbox.checked : true;
+            try {
+                const store = window.localStorage || window.sessionStorage;
+                if (store) store.setItem('zenlife_auto_export', autoExportEnabled ? '1' : '0');
+            } catch (e) {}
+            showToast(autoExportEnabled ? "✅ 已開啟：解卦後自動匯出 Obsidian 與寫入 Google Docs" : "ℹ️ 已改為僅手動匯出");
+        }
+
+        async function detectLocalBridge() {
+            const badge = document.getElementById('bridge-mode-badge');
+            const isLocalHttp = window.location.protocol.startsWith('http') &&
+                (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
+            if (!isLocalHttp) {
+                isLocalBridgeAvailable = false;
+                if (badge) badge.textContent = "瀏覽器模式（下載匯出）";
+                return;
+            }
+            try {
+                const resp = await fetchWithTimeout('/api/config', { method: 'GET' }, 2500);
+                if (resp.ok) {
+                    const cfg = await resp.json();
+                    if (cfg && cfg.bridge === 'zenlife-yilife') {
+                        isLocalBridgeAvailable = true;
+                        if (!runtimeGasUrl && cfg.gas_webhook_url) {
+                            runtimeGasUrl = cfg.gas_webhook_url;
+                            updateGDocBadge();
+                        }
+                        if (badge) {
+                            badge.textContent = "本機橋接已連線（直寫 Vault）";
+                            badge.className = "text-[10px] px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 font-mono";
+                        }
+                        return;
+                    }
+                }
+            } catch (e) {}
+            isLocalBridgeAvailable = false;
+            if (badge) badge.textContent = "瀏覽器模式（下載匯出）";
+        }
+
         // 初始化頁面
         window.onload = async function() {
             const now = new Date();
-            const dateStr = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')} 06:15`;
+            const dateStr = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')} ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
             const dateBadge = document.getElementById('current-date-badge');
             if (dateBadge) dateBadge.textContent = dateStr;
 
             const yestStr = getYesterdayDateStr();
             const hintEl = document.getElementById('yesterday-filename-hint');
-            if (hintEl) hintEl.textContent = `~/Obsidian/zenlife/Daily/${yestStr}.md`;
+            if (hintEl) hintEl.textContent = `~/Obsidian/zenlife/Notes/Review-${yestStr}.md`;
+
+            const urlParams = new URLSearchParams(window.location.search);
+            const isScheduledRun = urlParams.get('auto') === '1';
+            const forceAutoExport = urlParams.get('force') === '1';
 
             try {
                 const store = window.localStorage || window.sessionStorage;
@@ -683,10 +765,23 @@ function doPost(e) {
                 const savedGas = store ? store.getItem('zenlife_gas_url') : '';
                 if (savedGas) {
                     runtimeGasUrl = savedGas;
-                    updateGDocBadge();
+                }
+                const savedAuto = store ? store.getItem('zenlife_auto_export') : null;
+                if (savedAuto !== null) {
+                    autoExportEnabled = savedAuto === '1';
                 }
             } catch (e) {}
 
+            // 若本機 today_context.js 提供 GAS Webhook，且尚未在瀏覽器另存，則自動載入
+            if (!runtimeGasUrl && window.__ZENLIFE_CONTEXT__ && window.__ZENLIFE_CONTEXT__.gas_webhook_url) {
+                runtimeGasUrl = String(window.__ZENLIFE_CONTEXT__.gas_webhook_url).trim();
+            }
+
+            const autoToggleEl = document.getElementById('auto-export-toggle');
+            if (autoToggleEl) autoToggleEl.checked = isScheduledRun ? true : autoExportEnabled;
+
+            await detectLocalBridge();
+            updateGDocBadge();
             updateApiKeyBadge();
             renderHexagramGrid();
 
@@ -696,15 +791,19 @@ function doPost(e) {
             // 2. 自動抓取「今天」的真實天氣與氣溫
             await fetchRealTimeWeather(false);
 
-            // 3. 嚴格嘗試自動載入昨天日誌
+            // 3. 嚴格嘗試自動載入昨日復盤 (~/Obsidian/zenlife/Notes/Review-YYYY-MM-DD.md)
             await tryAutoLoadYesterdayJournal();
 
-            // 4. 依據真實天時、地利、人和三才上卦並解卦
-            castDivination('resonant');
+            // 4. 依據真實天時、地利、人和三才上卦並解卦，並依設定自動匯出 Obsidian 與寫入 Google Docs
+            await castDivination('resonant', {
+                triggerAutoExport: isScheduledRun || autoExportEnabled,
+                forceAutoExport: forceAutoExport,
+                isScheduledRun: isScheduledRun
+            });
         };
 
         // =========================================================================
-        // 1. 【天時】自動抓取當日即時天氣與氣溫
+        // 1. 【天時】自動抓取當日即時天氣與氣溫（含 5 秒超時保護，不卡住排程）
         // =========================================================================
         const WMO_WEATHER_MAP = {
             0: "☀️ 晴朗無雲，晨光溫暖和煦",
@@ -735,7 +834,7 @@ function doPost(e) {
             let cityName = "宜蘭";
 
             try {
-                const geoResp = await fetch("https://get.geojs.io/v1/ip/geo.json");
+                const geoResp = await fetchWithTimeout("https://get.geojs.io/v1/ip/geo.json", {}, 4000);
                 if (geoResp.ok) {
                     const geoData = await geoResp.json();
                     if (geoData.latitude && geoData.longitude) {
@@ -748,7 +847,7 @@ function doPost(e) {
 
             try {
                 const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m&timezone=Asia%2FTaipei`;
-                const resp = await fetch(url);
+                const resp = await fetchWithTimeout(url, {}, 6000);
                 if (!resp.ok) throw new Error("Weather API error");
                 const data = await resp.json();
                 const cur = data.current;
@@ -765,14 +864,14 @@ function doPost(e) {
 
                 if (showNotification) {
                     showToast(`🌤️ 已更新今日即時天氣：${cityName} ${temp}°C`);
-                    castDivination('resonant');
+                    castDivination('resonant', { triggerAutoExport: autoExportEnabled });
                 }
             } catch (err) {
                 console.warn("即時天氣無法連線:", err);
                 if (locBadge) locBadge.textContent = "(⚠️ 無法取得即時氣象)";
                 if (!weatherInput.value.trim()) {
-                    weatherInput.value = "沒原始內容";
-                    tempInput.value = "沒原始內容";
+                    weatherInput.value = "沒有原始內容";
+                    tempInput.value = "沒有原始內容";
                 }
             }
         }
@@ -798,8 +897,8 @@ function doPost(e) {
 
                     const yiArr = lunar.getDayYi() || [];
                     const jiArr = lunar.getDayJi() || [];
-                    const yiList = yiArr.length ? yiArr.slice(0, 6).join('、') : "沒原始內容";
-                    const jiList = jiArr.length ? jiArr.slice(0, 6).join('、') : "沒原始內容";
+                    const yiList = yiArr.length ? yiArr.slice(0, 6).join('、') : "沒有原始內容";
+                    const jiList = jiArr.length ? jiArr.slice(0, 6).join('、') : "沒有原始內容";
 
                     document.getElementById('lunar-date-str').textContent = `農曆${lunarMonth}月${lunarDay}${jieQiLabel ? ' · ' + jieQiLabel : ''}`;
                     document.getElementById('lunar-ganzhi').textContent = `${yearGZ}年 ${monthGZ}月 ${dayGZ}日`;
@@ -808,7 +907,7 @@ function doPost(e) {
 
                     if (showNotification) {
                         showToast(`📅 已同步今日真實農民曆：農曆${lunarMonth}月${lunarDay} (${dayGZ}日)`);
-                        castDivination('resonant');
+                        castDivination('resonant', { triggerAutoExport: autoExportEnabled });
                     }
                     return;
                 }
@@ -816,55 +915,138 @@ function doPost(e) {
                 console.warn("Lunar library error:", e);
             }
 
-            document.getElementById('lunar-date-str').textContent = "沒原始內容";
-            document.getElementById('lunar-ganzhi').textContent = "沒原始內容";
-            document.getElementById('almanac-yi').value = "沒原始內容";
-            document.getElementById('almanac-ji').value = "沒原始內容";
+            document.getElementById('lunar-date-str').textContent = "沒有原始內容";
+            document.getElementById('lunar-ganzhi').textContent = "沒有原始內容";
+            document.getElementById('almanac-yi').value = "沒有原始內容";
+            document.getElementById('almanac-ji').value = "沒有原始內容";
         }
 
         // =========================================================================
-        // 3. 【人和】Markdown 解析器 + 自動抓取 ~/Obsidian/zenlife/Daily 昨天日誌
+        // 3. 【人和】Markdown 解析器 + 自動抓取 ~/Obsidian/zenlife/Notes/Review-YYYY-MM-DD.md
         // =========================================================================
-        function extractUserWrittenJournalContent(markdownBody) {
-            const raw = String(markdownBody || "").trim();
-            if (!raw || raw === "沒有昨天日誌" || raw === "沒有容") return raw;
+        function cleanObsidianLine(line) {
+            return String(line || "")
+                .replace(/^>\s*/, '')
+                .replace(/^[-*+]\s+(\[[ xX]\]\s+)?/, '')
+                .replace(/^\d+\.\s+/, '')
+                .replace(/\[\[([^\]|]+)\|([^\]]+)\]\]/g, '$2')
+                .replace(/\[\[([^\]]+)\]\]/g, '$1')
+                .replace(/!\[([^\]]*)\]\([^)]+\)/g, '')
+                .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+                .replace(/(\*\*|__|\*|_|~~|==|`)/g, '')
+                .replace(/\s+/g, ' ')
+                .trim();
+        }
+
+        function extractReviewKeyPoints(markdownBody, maxPoints = 16) {
+            const raw = String(markdownBody || "").replace(/\r\n/g, "\n").trim();
+            if (!raw || raw === "沒有昨天日誌" || raw === "沒有內容" || raw === "沒有容") return [];
+
+            // 優先解析結構化 Review-YYYY-MM-DD.md 的高訊號段落
+            const priorityPatterns = [
+                { key: "發生過的事", regex: /發生過的事/, limit: 3 },
+                { key: "內心觸動", regex: /內心觸動/, limit: 2 },
+                { key: "感受與思考", regex: /感受與思考/, limit: 2 },
+                { key: "新發現與反思", regex: /新發現與反思/, limit: 2 },
+                { key: "身體智慧", regex: /身體智慧|內在反思/, limit: 2 },
+                { key: "明日目標", regex: /明日目標/, limit: 1 },
+                { key: "明日焦點", regex: /明日重要行程|明日焦點前瞻/, limit: 2 },
+                { key: "明日第一優先", regex: /明日第一優先|Eat that frog/i, limit: 2 }
+            ];
 
             const lines = raw.split('\n');
-            const meaningfulLines = [];
+            const sections = {};
+            let currentSectionKey = null;
+            let inCodeBlock = false;
+            const fallbackLines = [];
 
-            for (let line of lines) {
-                let s = line.trim();
+            for (const rawLine of lines) {
+                const s = rawLine.trim();
                 if (!s) continue;
-                if (/^[-=*_]{3,}$/.test(s) || /^\x60\x60\x60/.test(s)) continue;
+                if (/^```/.test(s)) { inCodeBlock = !inCodeBlock; continue; }
+                if (inCodeBlock) continue;
+                if (/^[-=*_]{3,}$/.test(s)) continue;
                 if (/^[-*+]\s*(\[[ xX]?\])?\s*$/.test(s)) continue;
-                const isHeading = /^#{1,6}\s+/.test(s);
-                if (isHeading) {
-                    const headingText = s.replace(/^#{1,6}\s+/, '').trim();
-                    if (/^(今日待辦|待辦事項|日常紀錄|筆記|日誌|心情|反思|感恩|Todo|Tasks|Journal|Notes|Daily)$/i.test(headingText)) {
-                        continue;
-                    }
-                    s = headingText;
-                }
-                s = s
-                    .replace(/^>\s*/, '')
-                    .replace(/^[-*+]\s+(\[[ xX]\]\s+)?/, '')
-                    .replace(/^\d+\.\s+/, '')
-                    .replace(/\[\[([^\]|]+)\|([^\]]+)\]\]/g, '$2')
-                    .replace(/\[\[([^\]]+)\]\]/g, '$1')
-                    .replace(/!\[([^\]]*)\]\([^)]+\)/g, '')
-                    .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
-                    .replace(/(\*\*|__|\*|_|~~|==|`)/g, '')
-                    .trim();
 
-                if (s) meaningfulLines.push(s);
+                const headingMatch = s.match(/^#{1,6}\s+(.+)$/);
+                if (headingMatch) {
+                    const headingText = cleanObsidianLine(headingMatch[1]);
+                    const matched = priorityPatterns.find(p => p.regex.test(headingText));
+                    currentSectionKey = matched ? matched.key : null;
+                    continue;
+                }
+
+                // 忽略環境提示註解與純範本引導語
+                if (/^[（(]\*?註[：:]/.test(s) || /^>\s*(結合直心書寫|經由 Gemini Agent|昨日的前瞻提醒)/.test(s)) {
+                    continue;
+                }
+
+                const cleaned = cleanObsidianLine(s);
+                if (!cleaned || cleaned.length < 4) continue;
+                if (/^(已完成核心事項|未完成|停滯主因分析)[：:]?$/.test(cleaned)) continue;
+
+                const clipped = cleaned.length > 180 ? cleaned.slice(0, 177) + '…' : cleaned;
+                if (currentSectionKey) {
+                    if (!sections[currentSectionKey]) sections[currentSectionKey] = [];
+                    sections[currentSectionKey].push(clipped);
+                }
+                fallbackLines.push(clipped);
             }
 
-            return meaningfulLines.join('；').trim() || "沒有容";
+            const structuredPoints = [];
+            const seen = new Set();
+            for (const p of priorityPatterns) {
+                const items = sections[p.key] || [];
+                let count = 0;
+                for (const item of items) {
+                    const sig = item.slice(0, 32);
+                    if (seen.has(sig)) continue;
+                    seen.add(sig);
+                    structuredPoints.push(`【${p.key}】${item}`);
+                    count++;
+                    if (count >= p.limit || structuredPoints.length >= maxPoints) break;
+                }
+                if (structuredPoints.length >= maxPoints) break;
+            }
+
+            if (structuredPoints.length >= 3) {
+                return structuredPoints;
+            }
+
+            // 非結構化一般短筆記：取前 maxPoints 條去重內容
+            const genericPoints = [];
+            for (const item of fallbackLines) {
+                const sig = item.slice(0, 32);
+                if (seen.has(sig)) continue;
+                seen.add(sig);
+                genericPoints.push(item);
+                if (genericPoints.length >= maxPoints) break;
+            }
+            return genericPoints;
+        }
+
+        function extractUserWrittenJournalContent(markdownBody) {
+            const raw = String(markdownBody || "").trim();
+            if (!raw || raw === "沒有昨天日誌" || raw === "沒有內容" || raw === "沒有容") {
+                return raw === "沒有容" ? "沒有內容" : raw;
+            }
+
+            const points = extractReviewKeyPoints(raw, 16);
+            currentJournalKeyPoints = points;
+            if (points.length > 0) {
+                return points.join('\n').trim();
+            }
+            return "沒有內容";
         }
 
         function parseObsidianMarkdown(rawMd, fileName = "") {
             let content = String(rawMd || "").replace(/\r\n/g, "\n");
             let frontmatter = {};
+
+            if (fileName) {
+                currentJournalFileName = fileName;
+            }
+            const displayFileName = fileName || currentJournalFileName;
 
             const fmMatch = content.match(/^---\n([\s\S]*?)\n---\n?/);
             if (fmMatch) {
@@ -891,8 +1073,8 @@ function doPost(e) {
             const badgesBox = document.getElementById('md-frontmatter-badges');
             if (metaBar && badgesBox) {
                 badgesBox.innerHTML = '';
-                if (fileName) {
-                    badgesBox.innerHTML += `<span class="bg-[#2C2A29] text-[#F7F5F0] px-2 py-0.5 rounded font-mono">📄 ${fileName}</span>`;
+                if (displayFileName) {
+                    badgesBox.innerHTML += `<span class="bg-[#2C2A29] text-[#F7F5F0] px-2 py-0.5 rounded font-mono">📄 ${displayFileName}</span>`;
                 }
                 Object.entries(frontmatter).slice(0, 4).forEach(([k, v]) => {
                     badgesBox.innerHTML += `<span class="bg-white border border-[#DED8CE] px-2 py-0.5 rounded font-mono">${k}: ${v}</span>`;
@@ -903,11 +1085,13 @@ function doPost(e) {
             const previewEl = document.getElementById('journal-md-preview');
             if (previewEl) {
                 const trimmedContent = content.trim();
-                if (trimmedContent === "沒有昨天日誌" || trimmedContent === "沒有容") {
-                    previewEl.innerHTML = `<div class="text-[#9E2A2B] font-semibold">${trimmedContent}</div>`;
-                } else if (!trimmedContent || currentJournalCleanText === "沒有容") {
-                    currentJournalCleanText = "沒有容";
-                    previewEl.innerHTML = `<div class="text-[#9E2A2B] font-semibold">沒有容</div>`;
+                if (trimmedContent === "沒有昨天日誌" || trimmedContent === "沒有內容" || trimmedContent === "沒有容") {
+                    const normalized = trimmedContent === "沒有容" ? "沒有內容" : trimmedContent;
+                    previewEl.innerHTML = `<div class="text-[#9E2A2B] font-semibold">${normalized}</div>`;
+                } else if (!trimmedContent || currentJournalCleanText === "沒有內容") {
+                    currentJournalCleanText = "沒有內容";
+                    currentJournalKeyPoints = [];
+                    previewEl.innerHTML = `<div class="text-[#9E2A2B] font-semibold">沒有內容</div>`;
                 } else if (typeof marked !== 'undefined') {
                     marked.setOptions({ breaks: true, gfm: true });
                     previewEl.innerHTML = marked.parse(htmlReadyMd);
@@ -935,13 +1119,13 @@ function doPost(e) {
         }
 
         function toggleJournalEditMode() {
-            parseObsidianMarkdown(document.getElementById('journal-input').value);
+            parseObsidianMarkdown(document.getElementById('journal-input').value, currentJournalFileName);
             setJournalDisplayMode(!isJournalPreviewMode);
         }
 
         function syncMarkdownPreviewFromInput() {
             const raw = document.getElementById('journal-input').value;
-            parseObsidianMarkdown(raw);
+            parseObsidianMarkdown(raw, currentJournalFileName);
         }
 
         function openHandleDB() {
@@ -959,7 +1143,7 @@ function doPost(e) {
             try {
                 const db = await openHandleDB();
                 const tx = db.transaction('handles', 'readwrite');
-                tx.objectStore('handles').put(handle, 'dailyDir');
+                tx.objectStore('handles').put(handle, 'notesReviewDir');
             } catch (e) {}
         }
 
@@ -968,7 +1152,7 @@ function doPost(e) {
                 const db = await openHandleDB();
                 return await new Promise((resolve) => {
                     const tx = db.transaction('handles', 'readonly');
-                    const req = tx.objectStore('handles').get('dailyDir');
+                    const req = tx.objectStore('handles').get('notesReviewDir');
                     req.onsuccess = () => resolve(req.result || null);
                     req.onerror = () => resolve(null);
                 });
@@ -978,48 +1162,74 @@ function doPost(e) {
         }
 
         async function readYesterdayFromDirHandle(dirHandle, yestStr) {
-            let matchedFile = null;
+            const exactTarget = `review-${yestStr}.md`;
+            const altTarget = `review-${yestStr.replace(/-/g, '')}.md`;
+            let fallbackFile = null;
+
             for await (const entry of dirHandle.values()) {
-                if (entry.kind === 'file' && (entry.name.endsWith('.md') || entry.name.endsWith('.markdown') || entry.name.endsWith('.txt'))) {
-                    if (entry.name.includes('易經晨報')) continue;
-                    const altYestStr = yestStr.replace(/-/g, '');
-                    if (entry.name === `${yestStr}.md` || entry.name.includes(yestStr) || entry.name.includes(altYestStr)) {
-                        matchedFile = await entry.getFile();
-                        break;
-                    }
+                if (entry.kind !== 'file') continue;
+                const lower = entry.name.toLowerCase();
+                if (!lower.endsWith('.md') && !lower.endsWith('.markdown') && !lower.endsWith('.txt')) continue;
+                if (entry.name.includes('易經晨報') || lower.includes('review-weekly')) continue;
+
+                // 優先精準比對 Review-YYYY-MM-DD.md
+                if (lower === exactTarget || lower === altTarget) {
+                    return await entry.getFile();
+                }
+                if (!fallbackFile && (lower === `${yestStr}.md` || lower.includes(`review-${yestStr}`))) {
+                    fallbackFile = await entry.getFile();
                 }
             }
-            return matchedFile;
+            return fallbackFile;
+        }
+
+        function applyLoadedContextPayload(ctx, yestStr) {
+            const expectedName = `Review-${yestStr}.md`;
+            if (!ctx.file_found) {
+                document.getElementById('journal-input').value = "沒有昨天日誌";
+                parseObsidianMarkdown("沒有昨天日誌", `${expectedName} (未找到檔案)`);
+                setJournalDisplayMode(true);
+                document.getElementById('journal-status-hint').textContent = `⚠️ 沒有昨天日誌（~/Obsidian/zenlife/Notes 中找不到 ${expectedName}）`;
+                return;
+            }
+            const rawText = String(ctx.journal_content || "").trim();
+            const docName = ctx.journal_name || expectedName;
+            parseObsidianMarkdown(rawText, docName);
+            const hasBody = currentJournalCleanText && currentJournalCleanText !== "沒有內容" && currentJournalCleanText.trim().length > 0;
+            if (!hasBody) {
+                document.getElementById('journal-input').value = "沒有內容";
+                parseObsidianMarkdown("沒有內容", docName);
+                document.getElementById('journal-status-hint').textContent = `⚠️ 已找到 ${docName}，但沒有內容`;
+            } else {
+                document.getElementById('journal-input').value = rawText;
+                document.getElementById('journal-status-hint').textContent = `✅ 已自動匯入昨日復盤：${docName}（已精煉萃取 ${currentJournalKeyPoints.length} 項重點）`;
+            }
+            setJournalDisplayMode(true);
         }
 
         async function tryAutoLoadYesterdayJournal() {
             const yestStr = getYesterdayDateStr();
+            const expectedName = `Review-${yestStr}.md`;
 
+            // 1. 最優先：從本機 06:15 排程產出的 today_context.js (window.__ZENLIFE_CONTEXT__) 載入（file:// 與 localhost 皆支援）
+            if (window.__ZENLIFE_CONTEXT__ && window.__ZENLIFE_CONTEXT__.date === yestStr) {
+                applyLoadedContextPayload(window.__ZENLIFE_CONTEXT__, yestStr);
+                return;
+            }
+
+            // 2. 次優先：透過本機伺服器 fetch('./today_context.json')
             try {
-                const resp = await fetch(`./today_context.json?t=${Date.now()}`);
+                const resp = await fetchWithTimeout(`./today_context.json?t=${Date.now()}`, {}, 2500);
                 if (resp.ok) {
                     const ctx = await resp.json();
                     if (ctx && ctx.date === yestStr) {
-                        if (!ctx.file_found) {
-                            document.getElementById('journal-input').value = "沒有昨天日誌";
-                            parseObsidianMarkdown("沒有昨天日誌", `${yestStr}.md (未找到檔案)`);
-                            setJournalDisplayMode(true);
-                            document.getElementById('journal-status-hint').textContent = `⚠️ 沒有昨天日誌（~/Obsidian/zenlife/Daily 中找不到 ${yestStr}.md）`;
-                            return;
-                        }
-                        const rawText = (ctx.journal_content || "").trim();
-                        const finalVal = rawText ? rawText : "沒有容";
-                        document.getElementById('journal-input').value = finalVal;
-                        parseObsidianMarkdown(finalVal, ctx.journal_name || `${yestStr}.md`);
-                        setJournalDisplayMode(true);
-                        document.getElementById('journal-status-hint').textContent = rawText
-                            ? `✅ 已匯入昨天日誌：${ctx.journal_name}`
-                            : `⚠️ 已找到 ${ctx.journal_name}，但沒有容`;
+                        applyLoadedContextPayload(ctx, yestStr);
                         return;
                     }
                 }
             } catch (e) {}
 
+            // 3. 備援：已授權的瀏覽器 Notes 資料夾 handle
             const savedHandle = await getSavedDirHandle();
             if (savedHandle) {
                 try {
@@ -1028,23 +1238,14 @@ function doPost(e) {
                         const matchedFile = await readYesterdayFromDirHandle(savedHandle, yestStr);
                         if (matchedFile) {
                             const rawText = await matchedFile.text();
-                            parseObsidianMarkdown(rawText, matchedFile.name);
-                            const hasBody = currentJournalCleanText && currentJournalCleanText !== "沒有容" && currentJournalCleanText.trim().length > 0;
-                            if (!hasBody) {
-                                document.getElementById('journal-input').value = "沒有容";
-                                parseObsidianMarkdown("沒有容", matchedFile.name);
-                                document.getElementById('journal-status-hint').textContent = `⚠️ 已抓到昨天檔案 (${matchedFile.name})，但沒有容`;
-                            } else {
-                                document.getElementById('journal-input').value = rawText;
-                                document.getElementById('journal-status-hint').textContent = `✅ 已自動從 Daily 資料夾匯入昨天日誌：${matchedFile.name}`;
-                            }
-                            setJournalDisplayMode(true);
+                            applyLoadedContextPayload({
+                                file_found: true,
+                                journal_name: matchedFile.name,
+                                journal_content: rawText
+                            }, yestStr);
                             return;
                         } else {
-                            document.getElementById('journal-input').value = "沒有昨天日誌";
-                            parseObsidianMarkdown("沒有昨天日誌", `${yestStr}.md (未找到)`);
-                            setJournalDisplayMode(true);
-                            document.getElementById('journal-status-hint').textContent = `⚠️ 沒有昨天日誌（Daily 資料夾內無 ${yestStr}.md）`;
+                            applyLoadedContextPayload({ file_found: false }, yestStr);
                             return;
                         }
                     }
@@ -1052,13 +1253,14 @@ function doPost(e) {
             }
 
             document.getElementById('journal-input').value = "沒有昨天日誌";
-            parseObsidianMarkdown("沒有昨天日誌", `${yestStr}.md`);
+            parseObsidianMarkdown("沒有昨天日誌", expectedName);
             setJournalDisplayMode(true);
-            document.getElementById('journal-status-hint').textContent = `⚠️ 沒有昨天日誌（請點上方「📁 連結 Daily 資料夾自動抓昨天」選取 ~/Obsidian/zenlife/Daily）`;
+            document.getElementById('journal-status-hint').textContent = `⚠️ 沒有昨天日誌（請透過 06:15 排程載入，或點上方「📁 連結 Notes 資料夾自動抓昨日復盤」選取 ~/Obsidian/zenlife/Notes）`;
         }
 
         async function pickObsidianDailyFolder() {
             const yestStr = getYesterdayDateStr();
+            const expectedName = `Review-${yestStr}.md`;
 
             if (window.showDirectoryPicker) {
                 try {
@@ -1068,29 +1270,18 @@ function doPost(e) {
 
                     if (matchedFile) {
                         const rawText = await matchedFile.text();
-                        parseObsidianMarkdown(rawText, matchedFile.name);
-                        const hasBody = currentJournalCleanText && currentJournalCleanText !== "沒有容" && currentJournalCleanText.trim().length > 0;
-                        if (!hasBody) {
-                            document.getElementById('journal-input').value = "沒有容";
-                            parseObsidianMarkdown("沒有容", matchedFile.name);
-                            setJournalDisplayMode(true);
-                            document.getElementById('journal-status-hint').textContent = `⚠️ 已抓到昨天檔案 (${matchedFile.name})，但沒有容`;
-                            showToast(`⚠️ 已載入 ${matchedFile.name}，但沒有容`);
-                        } else {
-                            document.getElementById('journal-input').value = rawText;
-                            setJournalDisplayMode(true);
-                            document.getElementById('journal-status-hint').textContent = `✅ 已從 Daily 資料夾匯入昨天日誌：${matchedFile.name}`;
-                            showToast(`📂 已匯入昨天日誌：${matchedFile.name}`);
-                        }
-                        castDivination('resonant');
+                        applyLoadedContextPayload({
+                            file_found: true,
+                            journal_name: matchedFile.name,
+                            journal_content: rawText
+                        }, yestStr);
+                        showToast(`📂 已匯入昨日復盤：${matchedFile.name}`);
+                        await castDivination('resonant', { triggerAutoExport: autoExportEnabled, forceAutoExport: true });
                         return;
                     } else {
-                        document.getElementById('journal-input').value = "沒有昨天日誌";
-                        parseObsidianMarkdown("沒有昨天日誌", `${yestStr}.md (未找到)`);
-                        setJournalDisplayMode(true);
-                        document.getElementById('journal-status-hint').textContent = `⚠️ 沒有昨天日誌（該資料夾內找不到 ${yestStr}.md）`;
-                        showToast(`⚠️ 沒有昨天日誌（找不到 ${yestStr}.md）`);
-                        castDivination('resonant');
+                        applyLoadedContextPayload({ file_found: false }, yestStr);
+                        showToast(`⚠️ 沒有昨天日誌（找不到 ${expectedName}）`);
+                        await castDivination('resonant', { triggerAutoExport: autoExportEnabled });
                         return;
                     }
                 } catch (err) {
@@ -1329,23 +1520,27 @@ function doPost(e) {
         }
 
         function buildCurrentMarkdown() {
-            const now = new Date();
-            const dateStr = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
-            const weatherVal = document.getElementById('weather-select').value.trim() || "沒原始內容";
-            const tempVal = document.getElementById('temp-input').value.trim() || "沒原始內容";
-            const weather = (weatherVal === "沒原始內容" && tempVal === "沒原始內容") ? "沒原始內容" : `${weatherVal} ${tempVal}`;
+            const dateStr = getTodayDateStr();
+            const yestStr = getYesterdayDateStr();
+            const weatherVal = document.getElementById('weather-select').value.trim() || "沒有原始內容";
+            const tempVal = document.getElementById('temp-input').value.trim() || "沒有原始內容";
+            const weather = (weatherVal === "沒有原始內容" && tempVal === "沒有原始內容") ? "沒有原始內容" : `${weatherVal} ${tempVal}`;
             const lunar = document.getElementById('lunar-date-str').textContent + ' (' + document.getElementById('lunar-ganzhi').textContent + ')';
-            const yi = document.getElementById('almanac-yi').value.trim() || "沒原始內容";
-            const ji = document.getElementById('almanac-ji').value.trim() || "沒原始內容";
+            const yi = document.getElementById('almanac-yi').value.trim() || "沒有原始內容";
+            const ji = document.getElementById('almanac-ji').value.trim() || "沒有原始內容";
             const guidanceEl = document.getElementById('guidance-content');
             const guidanceText = convertGuidanceHtmlToWriterFormat(guidanceEl);
             const movingLineText = currentHexagram.lines_text[currentChangingLine - 1] || "";
+            const sourceFile = currentJournalFileName || `Review-${yestStr}.md`;
 
             const md = `---
 created: ${dateStr}
-tags: [易經晨卜, zenlife]
+tags:
+  - yi/divination
+  - zenlife
 hexagram: ${currentHexagram.name}
 zhigua: ${currentZhiHexagram.name}
+source: "[[Notes/Review-${yestStr}]]"
 weather: ${weather}
 ---
 
@@ -1353,6 +1548,7 @@ weather: ${weather}
 
 > **天時（即時天氣與氣溫）**：${weather}
 > **地利（今日農民曆宜忌）**：${lunar} ｜ 宜：${yi} ｜ 忌：${ji}
+> **人和（昨日復盤來源）**：[[Notes/Review-${yestStr}|${sourceFile}]]
 > **上卦依據**：${lastCastingMeta.formulaText || ''}
 
 ## 📜 本卦卦辭、動爻與秒記心法
@@ -1367,46 +1563,147 @@ ${guidanceText}
             return { dateStr, title: `${dateStr}_易經晨報_${currentHexagram.name}`, md };
         }
 
-        async function saveToGoogleDocs() {
+        async function saveToGoogleDocs(options = {}) {
+            const silent = Boolean(options.silent);
             const { title, md } = buildCurrentMarkdown();
+            const statusEl = document.getElementById('auto-gdoc-status');
+
             if (!runtimeGasUrl) {
-                toggleGDocModal();
-                showToast("💡 請先貼上您的 Google Apps Script 網址並點擊測試！");
-                return;
+                if (statusEl) statusEl.innerHTML = `<span class="text-amber-700">⚠️ 尚未設定 GAS Webhook 網址（請點右上角 Google Docs 設定）</span>`;
+                if (!silent) {
+                    toggleGDocModal();
+                    showToast("💡 請先貼上您的 Google Apps Script 網址並點擊測試！");
+                }
+                return { ok: false, reason: 'no_gas_url' };
             }
 
             const btn = document.getElementById('btn-save-gdoc');
-            const origText = btn.innerHTML;
-            btn.disabled = true;
-            btn.innerHTML = `<span>⏳</span> 正在寫入 Google Docs...`;
+            const origText = btn ? btn.innerHTML : "";
+            if (btn) {
+                btn.disabled = true;
+                btn.innerHTML = `<span>⏳</span> 正在寫入 Google Docs...`;
+            }
+            if (statusEl) statusEl.innerHTML = `<span class="text-[#8C6D46]">⏳ 正在自動寫入 Google Docs...</span>`;
+
+            const payload = {
+                folderId: TARGET_GDRIVE_FOLDER_ID,
+                title: title,
+                content: md
+            };
 
             try {
-                const resp = await fetch(runtimeGasUrl, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                    body: JSON.stringify({
-                        folderId: TARGET_GDRIVE_FOLDER_ID,
-                        title: title,
-                        content: md
-                    })
-                });
-                const text = await resp.text();
                 let resData = {};
-                try { resData = JSON.parse(text); } catch (e) {}
+
+                // 若本機橋接運行中，優先走本機 /api/save-gdoc 轉送 GAS（完全不受瀏覽器 CORS / 302 影響）
+                if (isLocalBridgeAvailable) {
+                    try {
+                        const proxyResp = await fetchWithTimeout('/api/save-gdoc', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ ...payload, gasUrl: runtimeGasUrl })
+                        }, 30000);
+                        resData = await proxyResp.json();
+                    } catch (proxyErr) {
+                        console.warn("Local GAS proxy failed, falling back to browser fetch:", proxyErr);
+                    }
+                }
+
+                if (resData.status !== 'ok') {
+                    const resp = await fetchWithTimeout(runtimeGasUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                        body: JSON.stringify(payload)
+                    }, 30000);
+                    const text = await resp.text();
+                    try { resData = JSON.parse(text); } catch (e) {}
+                }
 
                 if (resData.status === 'ok' && resData.url) {
-                    showToast(`✅ 已成功存入 Google Docs！正在開啟文件...`);
-                    window.open(resData.url, '_blank');
+                    if (statusEl) {
+                        statusEl.innerHTML = `<span class="text-emerald-700 font-medium">✅ 已寫入雲端：</span><a href="${resData.url}" target="_blank" class="underline text-[#8C6D46] font-semibold">${resData.name || title} ↗</a>`;
+                    }
+                    if (!silent) {
+                        showToast(`✅ 已成功存入 Google Docs！正在開啟文件...`);
+                        window.open(resData.url, '_blank');
+                    }
+                    return { ok: true, url: resData.url, name: resData.name || title };
                 } else {
-                    toggleGDocModal();
-                    showToast(`⚠️ 寫入失敗：${resData.message || '請檢查權限'}`);
+                    const errMsg = resData.message || '請檢查 Apps Script 權限';
+                    if (statusEl) statusEl.innerHTML = `<span class="text-rose-700">⚠️ 寫入失敗：${errMsg}</span>`;
+                    if (!silent) {
+                        toggleGDocModal();
+                        showToast(`⚠️ 寫入失敗：${errMsg}`);
+                    }
+                    return { ok: false, error: errMsg };
                 }
             } catch (e) {
-                toggleGDocModal();
-                showToast("⚠️ 無法寫入雲端硬碟，請檢查 Apps Script 授權與部署設定！");
+                if (statusEl) statusEl.innerHTML = `<span class="text-rose-700">⚠️ 無法連線 Google Docs（請檢查網路或 GAS 權限）</span>`;
+                if (!silent) {
+                    toggleGDocModal();
+                    showToast("⚠️ 無法寫入雲端硬碟，請檢查 Apps Script 授權與部署設定！");
+                }
+                return { ok: false, error: String(e) };
             } finally {
-                btn.disabled = false;
-                btn.innerHTML = origText;
+                if (btn) {
+                    btn.disabled = false;
+                    btn.innerHTML = origText;
+                }
+            }
+        }
+
+        async function runAutoExports({ force = false, isScheduledRun = false } = {}) {
+            const dateStr = getTodayDateStr();
+            const sig = `${dateStr}|${currentHexagram.id}|${currentChangingLine}|${currentJournalFileName || 'none'}`;
+            const obsStatusEl = document.getElementById('auto-obsidian-status');
+            const gdocStatusEl = document.getElementById('auto-gdoc-status');
+
+            let prevSig = "";
+            try {
+                const store = window.localStorage || window.sessionStorage;
+                if (store) prevSig = store.getItem('zenlife_last_auto_export') || "";
+            } catch (e) {}
+
+            if (!force && prevSig === sig) {
+                if (obsStatusEl) obsStatusEl.innerHTML = `<span class="text-emerald-700">✅ 今日此卦已自動匯出（避免重複）</span>`;
+                if (gdocStatusEl) gdocStatusEl.innerHTML = `<span class="text-emerald-700">✅ 今日此卦已自動寫入（避免重複；按下方按鈕可強制重存）</span>`;
+                if (isLocalBridgeAvailable && isScheduledRun) {
+                    fetchWithTimeout('/api/auto-done', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ date: dateStr, skipped_duplicate: true, hexagram: currentHexagram.name })
+                    }, 3000).catch(() => {});
+                }
+                return;
+            }
+
+            const [obsRes, gdocRes] = await Promise.all([
+                exportToMarkdown({ silent: true }),
+                saveToGoogleDocs({ silent: true })
+            ]);
+
+            if (obsRes.ok && gdocRes.ok) {
+                try {
+                    const store = window.localStorage || window.sessionStorage;
+                    if (store) store.setItem('zenlife_last_auto_export', sig);
+                } catch (e) {}
+                showToast(`✅ 已自動匯出 Obsidian 筆記並寫入 Google Docs！`);
+            } else if (obsRes.ok) {
+                showToast(`✅ Obsidian 已自動匯出；Google Docs 狀態請見面板`);
+            }
+
+            if (isLocalBridgeAvailable) {
+                fetchWithTimeout('/api/auto-done', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        date: dateStr,
+                        hexagram: currentHexagram.name,
+                        changing_line: currentChangingLine,
+                        zhigua: currentZhiHexagram.name,
+                        obsidian: obsRes,
+                        gdoc: gdocRes
+                    })
+                }, 4000).catch(() => {});
             }
         }
 
@@ -1427,28 +1724,20 @@ ${guidanceText}
             const file = event.target.files[0];
             if (!file) {
                 document.getElementById('journal-input').value = "沒有昨天日誌";
-                parseObsidianMarkdown("沒有昨天日誌");
+                parseObsidianMarkdown("沒有昨天日誌", "");
                 setJournalDisplayMode(true);
                 return;
             }
             const reader = new FileReader();
-            reader.onload = function(e) {
+            reader.onload = async function(e) {
                 const rawMd = e.target.result || "";
-                parseObsidianMarkdown(rawMd, file.name);
-                const hasBody = currentJournalCleanText && currentJournalCleanText !== "沒有容" && currentJournalCleanText.trim().length > 0;
-                if (!hasBody) {
-                    document.getElementById('journal-input').value = "沒有容";
-                    parseObsidianMarkdown("沒有容", file.name);
-                    setJournalDisplayMode(true);
-                    document.getElementById('journal-status-hint').textContent = `⚠️ 已載入 ${file.name}，但沒有容`;
-                    showToast(`⚠️ ${file.name} 沒有容`);
-                } else {
-                    document.getElementById('journal-input').value = rawMd;
-                    setJournalDisplayMode(true);
-                    document.getElementById('journal-status-hint').textContent = `✅ 已成功匯入昨天 Markdown 日誌：${file.name}`;
-                    showToast(`已匯入昨天 Markdown 日誌：${file.name}`);
-                }
-                castDivination('resonant');
+                applyLoadedContextPayload({
+                    file_found: true,
+                    journal_name: file.name,
+                    journal_content: rawMd
+                }, getYesterdayDateStr());
+                showToast(`已匯入昨日復盤日誌：${file.name}`);
+                await castDivination('resonant', { triggerAutoExport: autoExportEnabled, forceAutoExport: true });
             };
             reader.readAsText(file, 'UTF-8');
         }
@@ -1464,7 +1753,7 @@ ${guidanceText}
             return sum;
         }
 
-        async function castDivination(mode = 'resonant') {
+        async function castDivination(mode = 'resonant', options = {}) {
             const weatherEl = document.getElementById('weather-select');
             const tempEl = document.getElementById('temp-input');
             const lunarDateEl = document.getElementById('lunar-date-str');
@@ -1473,17 +1762,17 @@ ${guidanceText}
             const jiEl = document.getElementById('almanac-ji');
             const journalEl = document.getElementById('journal-input');
 
-            // 每次起卦前，強制從目前日誌輸入框重新萃取一次使用者真正輸入的內容，確保 100% 讀取最新日誌
+            // 每次起卦前，強制從目前日誌輸入框重新萃取一次使用者真正輸入的內容（並保留原檔名 badge）
             if (journalEl) {
-                parseObsidianMarkdown(journalEl.value);
+                parseObsidianMarkdown(journalEl.value, currentJournalFileName);
             }
 
-            const weatherVal = (weatherEl ? weatherEl.value : "").trim() || "沒原始內容";
-            const tempVal = (tempEl ? tempEl.value : "").trim() || "沒原始內容";
-            const lunarDateVal = (lunarDateEl ? lunarDateEl.textContent : "").trim() || "沒原始內容";
-            const ganzhiVal = (ganzhiEl ? ganzhiEl.textContent : "").trim() || "沒原始內容";
-            const yiVal = (yiEl ? yiEl.value : "").trim() || "沒原始內容";
-            const jiVal = (jiEl ? jiEl.value : "").trim() || "沒原始內容";
+            const weatherVal = (weatherEl ? weatherEl.value : "").trim() || "沒有原始內容";
+            const tempVal = (tempEl ? tempEl.value : "").trim() || "沒有原始內容";
+            const lunarDateVal = (lunarDateEl ? lunarDateEl.textContent : "").trim() || "沒有原始內容";
+            const ganzhiVal = (ganzhiEl ? ganzhiEl.textContent : "").trim() || "沒有原始內容";
+            const yiVal = (yiEl ? yiEl.value : "").trim() || "沒有原始內容";
+            const jiVal = (jiEl ? jiEl.value : "").trim() || "沒有原始內容";
             const journalVal = (currentJournalCleanText || (journalEl ? journalEl.value : "")).trim() || "沒有昨天日誌";
 
             let upperNum, lowerNum, movingLine;
@@ -1511,13 +1800,26 @@ ${guidanceText}
             codeArr[movingLine - 1] = codeArr[movingLine - 1] === '1' ? '0' : '1';
             currentZhiHexagram = HEXAGRAMS_BY_CODE[codeArr.join('')] || HEXAGRAMS[0];
 
+            const formulaText = mode === 'resonant'
+                ? `外卦(上卦)取自【天時+地利】得「${upperTri.name}為${upperTri.nature}」；內卦(下卦)取自【人和昨日復盤】得「${lowerTri.name}為${lowerTri.nature}」 ➔ 合成【${currentHexagram.name}】，第 ${movingLine} 爻動，動變之卦為【${currentZhiHexagram.name}】。`
+                : `隨機銅錢起卦：外卦「${upperTri.name}為${upperTri.nature}」、內卦「${lowerTri.name}為${lowerTri.nature}」 ➔ 合成【${currentHexagram.name}】，第 ${movingLine} 爻動，動變之卦為【${currentZhiHexagram.name}】。`;
+
+            lastCastingMeta = { formulaText, upperNum, lowerNum, movingLine, mode };
+
             const formulaEl = document.getElementById('casting-formula-detail');
             if (formulaEl) {
-                formulaEl.textContent = `外卦(上卦)取自【天時+地利】得「${upperTri.name}為${upperTri.nature}」；內卦(下卦)取自【人和昨日日誌】得「${lowerTri.name}為${lowerTri.nature}」 ➔ 合成【${currentHexagram.name}】，第 ${movingLine} 爻動，動變之卦為【${currentZhiHexagram.name}】。`;
+                formulaEl.textContent = formulaText;
             }
 
             renderHexagramUI(currentHexagram, currentChangingLine, currentZhiHexagram);
             await generateDailyGuidance();
+
+            if (options.triggerAutoExport) {
+                await runAutoExports({
+                    force: Boolean(options.forceAutoExport),
+                    isScheduledRun: Boolean(options.isScheduledRun)
+                });
+            }
         }
 
         function renderHexagramUI(hex, changingLine, zhiHex) {
@@ -1538,9 +1840,10 @@ ${guidanceText}
             if (titleEl) titleEl.textContent = hex.name;
 
             const movingLineText = hex.lines_text[changingLine - 1] || `第 ${changingLine} 爻動`;
+            const movingLineLabel = (movingLineText.split('：')[0] || `第 ${changingLine} 爻`).trim();
             const changeInfoEl = document.getElementById('hex-changing-info');
             if (changeInfoEl) {
-                changeInfoEl.textContent = `⚡ 動爻：之卦（變卦）：第 ${zhiHex.id} 卦【${zhiHex.name}】`;
+                changeInfoEl.textContent = `⚡ 第 ${changingLine} 爻動（${movingLineLabel}）➔ 之卦：第 ${zhiHex.id} 卦【${zhiHex.name}】`;
             }
 
             const mnemEl = document.getElementById('hex-mnemonic');
@@ -1554,6 +1857,11 @@ ${guidanceText}
 
             const xiangEl = document.getElementById('hex-xiang');
             if (xiangEl) xiangEl.textContent = hex.xiang;
+
+            const xiangVernEl = document.getElementById('hex-xiang-Vernacular');
+            if (xiangVernEl && lowerTri && upperTri) {
+                xiangVernEl.textContent = `外境如「${upperTri.nature}（${upperTri.attr}）」、內心如「${lowerTri.nature}（${lowerTri.attr}）」，以此大象心法作為今日定心準繩。`;
+            }
 
             const yaociEl = document.getElementById('hex-yaoci');
             if (yaociEl) yaociEl.textContent = movingLineText;
@@ -1581,30 +1889,32 @@ ${guidanceText}
         }
 
         // =========================================================================
-        // 🍵 命理師解卦核心：嚴格依據「天時、地利、人和」實際內容，針對日誌具體事件以卦解析
+        // 🍵 命理師解卦核心：嚴格依據「天時、地利、人和」實際內容，針對昨日復盤核心事件以卦解析
         // =========================================================================
         async function generateDailyGuidance() {
             const weatherVal = document.getElementById('weather-select').value.trim();
             const tempVal = document.getElementById('temp-input').value.trim();
-            const hasWeather = Boolean(weatherVal && weatherVal !== "沒原始內容" && !weatherVal.includes("讀取"));
-            const weatherFull = hasWeather ? `${weatherVal}，${tempVal}` : "沒原始內容";
+            const hasWeather = Boolean(weatherVal && weatherVal !== "沒有原始內容" && weatherVal !== "沒原始內容" && !weatherVal.includes("讀取"));
+            const weatherFull = hasWeather ? `${weatherVal}，${tempVal}` : "沒有原始內容";
 
             const lunarDate = document.getElementById('lunar-date-str').textContent.trim();
             const ganzhi = document.getElementById('lunar-ganzhi').textContent.trim();
             const yi = document.getElementById('almanac-yi').value.trim();
             const ji = document.getElementById('almanac-ji').value.trim();
-            const hasAlmanac = Boolean(yi && yi !== "沒原始內容" && !yi.includes("讀取"));
+            const hasAlmanac = Boolean(yi && yi !== "沒有原始內容" && yi !== "沒原始內容" && !yi.includes("讀取"));
 
             const journalEl = document.getElementById('journal-input');
             if (journalEl) {
                 currentJournalCleanText = extractUserWrittenJournalContent(journalEl.value);
             }
             const rawJournal = (currentJournalCleanText || (journalEl ? journalEl.value : "")).trim();
-            const hasJournal = Boolean(rawJournal && rawJournal !== "沒有昨天日誌" && rawJournal !== "沒有容");
+            const hasJournal = Boolean(rawJournal && rawJournal !== "沒有昨天日誌" && rawJournal !== "沒有內容" && rawJournal !== "沒有容");
 
-            // 將昨日日誌拆解為具體事項清單，確保 AI 與本地解卦都能逐條針對具體內容以卦論事
+            // 使用精煉後的復盤重點（上限 16 項，避免長篇 Review 造成 Prompt 膨脹或過度瑣碎）
             const journalPoints = hasJournal
-                ? rawJournal.split(/[；;。\n]+/).map(s => s.trim()).filter(Boolean)
+                ? (currentJournalKeyPoints.length > 0
+                    ? currentJournalKeyPoints.slice(0, 16)
+                    : rawJournal.split(/[；;。\n]+/).map(s => s.trim()).filter(Boolean).slice(0, 16))
                 : [];
 
             const lowerTri = TRIGRAMS[currentHexagram.code.substring(0, 3)];
@@ -1622,19 +1932,19 @@ ${guidanceText}
                 try {
                     const systemInstructionText = `你是一位精熟《易經》與梅花易數三才卜卦的資深命理師，擅長用最淺顯易懂、貼近日常生活的白話詞語為人解卦。
 【命理師鐵律（絕對遵守，違者視為嚴重失誤）】：
-1. 你只能使用使用者實際提供的三項資料：【天時（今日即時天氣與氣溫）】、【地利（今日農民曆宜忌）】、【人和（昨天日誌中由使用者輸入的實質內容）】來卜卦與解卦。
-2. 針對「3. 🪞 【人和】昨日日誌實據解讀」：
-   - 【必須明確點出日誌裡的具體事件、人物、工作或生活細節】：你必須讓使用者一眼看出你有讀懂他的昨日日誌！請直接點出他在日誌中提到的具體事項（例如日誌裡提到的某個活動、某件工作、某種心情或某個人際互動），千萬不可只寫「昨日的心緒與外在互動」這類看不出日誌內容的空泛套話！
-   - 【以卦論事，不整段照抄原文】：不要把整篇日誌原封不動複製貼上成一個「日誌原文區塊」，而是要把日誌裡的每一件具體事項融進卦理中，逐一說明：「針對您昨日在日誌中提到的［某具體事件/情況］，對應到內卦『${lowerTri.name}為${lowerTri.nature}』與本卦『${currentHexagram.name}』、動爻『${movingLineText}』，這代表...」。
-3. 若【人和】昨天日誌為「沒有昨天日誌」或「沒有容」，直接坦白寫出「【人和】昨天日誌沒有原始內容，故不強加臆測昨日事件，僅依本卦內卦與動爻之易理為今日定心」，嚴禁自行編造情節。`;
+1. 你只能使用使用者實際提供的三項資料：【天時（今日即時天氣與氣溫）】、【地利（今日農民曆宜忌）】、【人和（昨日復盤日誌中萃取的實質內容）】來卜卦與解卦。
+2. 針對「3. 🪞 【人和】昨日復盤實據解讀」：
+   - 【必須明確點出復盤裡的具體事件、人物、反思或今日前瞻重點】：讓使用者一眼看出你有讀懂他的昨日復盤！請自然融入事件名稱與細節，千萬不可寫空泛套話，也不要使用生硬的「(日誌重點X)」編號。
+   - 【以卦論事、精煉歸納（4~6 個主題條目）】：將相關事項自然歸併，說明這些事件與心境如何對應內卦「${lowerTri.name}為${lowerTri.nature}」、本卦「${currentHexagram.name}」、動爻「${movingLineText}」與之卦「${currentZhiHexagram.name}」。
+3. 若【人和】昨天復盤為「沒有昨天日誌」或「沒有內容」，直接坦白寫出「【人和】昨日復盤沒有原始內容，故不強加臆測昨日事件，僅依本卦內卦與動爻之易理為今日定心」，嚴禁自行編造情節。`;
 
                     const prompt = `現在是早晨 06:15，請根據以下【三才實際排盤資料】為我進行今日的易經白話解卦與應對方針：
 
 === 一、三才實際原始資料（沒資料處即標示「沒有原始內容」） ===
 1. 【天時】今日即時天氣與氣溫：${hasWeather ? weatherFull : "沒有原始內容"}
 2. 【地利】今日農民曆宜忌：${hasAlmanac ? `${lunarDate}（${ganzhi}）｜宜：${yi}｜忌：${ji}` : "沒有原始內容"}
-3. 【人和】昨天日誌使用者實際記錄之具體事項（共 ${journalPoints.length} 項重點）：
-${hasJournal ? journalPoints.map((pt, idx) => `   - 日誌重點(${idx + 1})：${pt}`).join('\n') : `   - 沒有原始內容（狀態：${rawJournal || "沒有昨天日誌"}）`}
+3. 【人和】昨日復盤（${currentJournalFileName || 'Review-' + getYesterdayDateStr() + '.md'}）精煉核心重點（共 ${journalPoints.length} 項）：
+${hasJournal ? journalPoints.map((pt, idx) => `   - ${pt}`).join('\n') : `   - 沒有原始內容（狀態：${rawJournal || "沒有昨天日誌"}）`}
 
 === 二、依上述三才資料排出的本卦與變卦 ===
 - 【上卦（外卦，應天時地利）】：${upperTri.name}為${upperTri.nature}（象徵：${upperTri.image}，特質：${upperTri.attr}）
@@ -1643,18 +1953,18 @@ ${hasJournal ? journalPoints.map((pt, idx) => `   - 日誌重點(${idx + 1})：$
 - 【今日動爻】：第 ${currentChangingLine} 爻動，爻辭：「${movingLineText}」
 - 【動爻變出之卦（變卦趨勢）】：第 ${currentZhiHexagram.id} 卦「${currentZhiHexagram.name}」（卦辭：「${currentZhiHexagram.guaci}」，象曰：「${currentZhiHexagram.xiang}」）
 
-請嚴格遵守【命理師鐵律】，在第 3 段「【人和】昨日日誌實據解讀」中，**務必逐一指名道姓點出上方列出的「日誌重點(1)、(2)...」中的具體事件與關鍵詞**，並用本卦「${currentHexagram.name}」、內卦「${lowerTri.name}」與動爻「${movingLineText}」及變卦「${currentZhiHexagram.name}」來針對這些具體事件進行白話剖析（不要另外單獨印出原始日誌全文，而是將具體事件名稱直接寫在解卦分析裡）。請用淺顯易懂的白話 HTML 格式（僅使用 <div class="space-y-4">、<h4>、<p>、<ul class="list-disc pl-5 space-y-1.5">，不要輸出 \x60\x60\x60html 標籤）回覆以下四個部分：
+請嚴格遵守【命理師鐵律】，在第 3 段中明確提及昨日復盤中的具體事件、心境反思與明日焦點，並自然融進本卦「${currentHexagram.name}」、內卦「${lowerTri.name}」、動爻「${movingLineText}」及變卦「${currentZhiHexagram.name}」的解析裡（歸納成 4~6 個清晰條目，不要印出原始全文，也不要寫「日誌重點X」）。請用淺顯易懂的白話 HTML 格式（僅使用 <div class="space-y-4">、<h4>、<p>、<ul class="list-disc pl-5 space-y-1.5">、<li>、<strong>，不要輸出 \x60\x60\x60html 標籤）回覆以下四個部分：
 
 1. <h4>1. 🧠 命理師白話拆卦：怎麼用最簡單的畫面記住「${currentHexagram.name}」與動爻？</h4>
 2. <h4>2. 🌤️ 【天時】與【地利】實據解讀（結合今日實際天氣與農民曆宜忌）</h4>
-3. <h4>3. 🪞 【人和】昨日日誌實據解讀（必須明確提及日誌中的具體事件與關鍵字，並以「${currentHexagram.name}」、內卦「${lowerTri.name}${lowerTri.nature}」、動爻「${movingLineText}」與之卦「${currentZhiHexagram.name}」逐項解析）</h4>
-4. <h4>4. 🌱 今日 06:15 過好日子的 3 個淺顯具體行動方針（早、中、晚，需呼應日誌事項與今日宜忌）</h4>`;
+3. <h4>3. 🪞 【人和】昨日復盤實據解讀（以「${currentHexagram.name}」、內卦「${lowerTri.name}${lowerTri.nature}」、動爻「${movingLineText}」與之卦「${currentZhiHexagram.name}」緊扣具體事件解析）</h4>
+4. <h4>4. 🌱 今日 06:15 過好日子的 3 個淺顯具體行動方針（早、中、晚，需呼應昨日復盤之今日重點與農民曆宜忌）</h4>`;
 
                     const targetUrl = runtimeWorkerUrl
                         ? runtimeWorkerUrl
                         : `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${activeApiKey}`;
 
-                    const response = await fetch(targetUrl, {
+                    const response = await fetchWithTimeout(targetUrl, {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify({
@@ -1666,7 +1976,7 @@ ${hasJournal ? journalPoints.map((pt, idx) => `   - 日誌重點(${idx + 1})：$
                                 temperature: 0.2
                             }
                         })
-                    });
+                    }, 35000);
                     const data = await response.json();
                     const aiText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
                     if (aiText) {
@@ -1679,7 +1989,7 @@ ${hasJournal ? journalPoints.map((pt, idx) => `   - 日誌重點(${idx + 1})：$
                 }
             }
 
-            // 本地命理師嚴格實據解卦（直接針對日誌中的每一項具體內容配卦解析）
+            // 本地命理師嚴格實據解卦（上限顯示前 6 項核心重點）
             statusEl.classList.add('hidden');
 
             const tianShiHtml = hasWeather
@@ -1691,25 +2001,26 @@ ${hasJournal ? journalPoints.map((pt, idx) => `   - 日誌重點(${idx + 1})：$
                 : `今日【地利】<strong>沒有原始內容</strong>（尚未取得農民曆宜忌資料，不作假設）。`;
 
             let renHeHtml = "";
-            if (hasJournal && journalPoints.length > 0) {
-                const pointInterpretations = journalPoints.map((pt, idx) => {
+            const localPoints = journalPoints.slice(0, 6);
+            if (hasJournal && localPoints.length > 0) {
+                const pointInterpretations = localPoints.map((pt, idx) => {
                     if (idx === 0) {
-                        return `<li><strong>針對昨日日誌所記「${pt}」之內卦剖析</strong>：此事反映在今日內卦「<strong>${lowerTri.name}為${lowerTri.nature}（${lowerTri.image}，主${lowerTri.attr}）</strong>」與本卦「<strong>${currentHexagram.name}</strong>」之中。大象傳提點「<strong>${currentHexagram.xiang}</strong>」，代表面對這件事所帶來的感受或進度，內心宜採取「${lowerTri.attr}」的姿態，穩住自身節奏而不必急躁。</li>`;
+                        return `<li><strong>針對昨日復盤「${pt}」之內卦剖析</strong>：此事反映在今日內卦「<strong>${lowerTri.name}為${lowerTri.nature}（${lowerTri.image}，主${lowerTri.attr}）</strong>」與本卦「<strong>${currentHexagram.name}</strong>」之中。大象傳提點「<strong>${currentHexagram.xiang}</strong>」，代表面對這件事所帶來的感受或進度，內心宜採取「${lowerTri.attr}」的姿態，穩住自身節奏而不必急躁。</li>`;
                     } else if (idx === 1) {
-                        return `<li><strong>針對昨日日誌所記「${pt}」之動爻轉機</strong>：此事觸動了本卦<strong>第 ${currentChangingLine} 爻動（「${movingLineText}」）</strong>。爻象顯示，您在這件事上的省思或投入正是今日的轉捩點，順應爻義調整應對方式，就能將原本的壓力化為助力。</li>`;
+                        return `<li><strong>針對昨日復盤「${pt}」之動爻轉機</strong>：此事觸動了本卦<strong>第 ${currentChangingLine} 爻動（「${movingLineText}」）</strong>。爻象顯示，您在這件事上的省思或投入正是今日的轉捩點，順應爻義調整應對方式，就能將原本的壓力化為助力。</li>`;
                     } else {
-                        return `<li><strong>針對昨日日誌所記「${pt}」之變卦指引</strong>：順著本卦「${currentHexagram.guaci}」的心法延伸，此事今日的發展趨勢指向之卦「<strong>${currentZhiHexagram.name}（${currentZhiHexagram.xiang}）</strong>」，提醒您在處理這項事務時保持清明與彈性，自然水到渠成。</li>`;
+                        return `<li><strong>針對昨日復盤「${pt}」之變卦指引</strong>：順著本卦「${currentHexagram.guaci}」的心法延伸，此事今日的發展趨勢指向之卦「<strong>${currentZhiHexagram.name}（${currentZhiHexagram.xiang}）</strong>」，提醒您在處理這項事務時保持清明與彈性，自然水到渠成。</li>`;
                     }
                 }).join('');
 
                 renHeHtml = `
-                    <p class="mb-2">命理師已讀取您昨日日誌的實際記錄（共萃取 ${journalPoints.length} 項關鍵脈絡），並以<strong>本卦「${currentHexagram.name}」</strong>、<strong>內卦「${lowerTri.name}」</strong>與<strong>動爻「${movingLineText.split('：')[0]}」</strong>逐項對應解析如下：</p>
+                    <p class="mb-2">命理師已讀取您昨日復盤的實際記錄（精煉萃取 ${journalPoints.length} 項重點，以下對應前 ${localPoints.length} 項核心脈絡），並以<strong>本卦「${currentHexagram.name}」</strong>、<strong>內卦「${lowerTri.name}」</strong>與<strong>動爻「${movingLineText.split('：')[0]}」</strong>對應解析如下：</p>
                     <ul class="list-disc pl-5 space-y-1.5 text-xs text-[#4A4642]">
                         ${pointInterpretations}
                     </ul>
                 `;
             } else {
-                renHeHtml = `<p><strong>⚠️【人和】昨天日誌沒有原始內容（目前狀態：${rawJournal || "沒有昨天日誌"}）。</strong><br>命理師恪守實據原則，<strong>絕不自行發想或編造任何昨日事件</strong>。單就今日內卦「<strong>${lowerTri.name}為${lowerTri.nature}</strong>」與動爻「<strong>${movingLineText}</strong>」的易理來看，今天內心只需保持「${lowerTri.attr}」的純粹狀態，不預設立場、不被外境干擾即可。</p>`;
+                renHeHtml = `<p><strong>⚠️【人和】昨日復盤沒有原始內容（目前狀態：${rawJournal || "沒有昨天日誌"}）。</strong><br>命理師恪守實據原則，<strong>絕不自行發想或編造任何昨日事件</strong>。單就今日內卦「<strong>${lowerTri.name}為${lowerTri.nature}</strong>」與動爻「<strong>${movingLineText}</strong>」的易理來看，今天內心只需保持「${lowerTri.attr}」的純粹狀態，不預設立場、不被外境干擾即可。</p>`;
             }
 
             contentEl.innerHTML = `
@@ -1719,7 +2030,7 @@ ${hasJournal ? journalPoints.map((pt, idx) => `   - 日誌重點(${idx + 1})：$
                         <p class="text-xs text-[#4A4642] leading-relaxed">
                             我們把「<strong>${currentHexagram.name}</strong>」拆開來看：<br>
                             • <strong>外卦（上面三爻，代表外在環境）</strong>是「<strong>${upperTri.name}卦（${upperTri.image}，性質是${upperTri.attr}）</strong>」；<br>
-                            • <strong>內卦（下面三爻，代表您的內心與昨日日誌感應）</strong>是「<strong>${lowerTri.name}卦（${lowerTri.image}，性質是${lowerTri.attr}）</strong>」。<br>
+                            • <strong>內卦（下面三爻，代表您的內心與昨日復盤感應）</strong>是「<strong>${lowerTri.name}卦（${lowerTri.image}，性質是${lowerTri.attr}）</strong>」。<br>
                             所以大象傳說：「<strong>${currentHexagram.xiang}</strong>」，卦辭說：「<strong>${currentHexagram.guaci}</strong>」。<br>
                             今日落在<strong>第 ${currentChangingLine} 爻動（「${movingLineText}」）</strong>，動而化為之卦「<strong>${currentZhiHexagram.name}（${currentZhiHexagram.xiang}）</strong>」，代表只要把握動爻的提醒，今日事情就能順利轉化。
                         </p>
@@ -1734,7 +2045,7 @@ ${hasJournal ? journalPoints.map((pt, idx) => `   - 日誌重點(${idx + 1})：$
                     </div>
 
                     <div>
-                        <h4 class="serif font-bold text-[#2C2A29] text-sm mb-1">3. 🪞 【人和】昨日日誌實據解讀（內卦：${lowerTri.name}為${lowerTri.nature} · 動爻：${movingLineText.split('：')[0]}）</h4>
+                        <h4 class="serif font-bold text-[#2C2A29] text-sm mb-1">3. 🪞 【人和】昨日復盤實據解讀（內卦：${lowerTri.name}為${lowerTri.nature} · 動爻：${movingLineText.split('：')[0]}）</h4>
                         <div class="text-xs text-[#4A4642] leading-relaxed">
                             ${renHeHtml}
                         </div>
@@ -1743,7 +2054,7 @@ ${hasJournal ? journalPoints.map((pt, idx) => `   - 日誌重點(${idx + 1})：$
                     <div class="bg-[#F4EFE6]/70 p-4 rounded-xl">
                         <h4 class="serif font-bold text-[#2C2A29] text-sm mb-2">4. 🌱 今日 06:15 過好日子的 3 個淺顯具體行動方針</h4>
                         <ul class="text-xs text-[#3A3735] space-y-2 list-disc pl-5">
-                            <li><strong>【晨間定心】</strong>默念今日卦辭「${currentHexagram.guaci}」，以內卦「${lowerTri.name}（${lowerTri.attr}）」涵養心神${hasJournal ? `，將昨日關於「${journalPoints[0]}」的思緒沉澱歸零` : ''}。</li>
+                            <li><strong>【晨間定心】</strong>默念今日卦辭「${currentHexagram.guaci}」，以內卦「${lowerTri.name}（${lowerTri.attr}）」涵養心神${hasJournal && localPoints[0] ? `，將昨日關於「${localPoints[0]}」的思緒沉澱歸零` : ''}。</li>
                             <li><strong>【日間應事】</strong>緊記動爻「${movingLineText}」之提點，順應農民曆「宜：${yi}」踏實行事，避開「忌：${ji}」。</li>
                             <li><strong>【晚間省思】</strong>對照之卦「${currentZhiHexagram.name}（${currentZhiHexagram.xiang}）」，平靜收攝一日所得。</li>
                         </ul>
@@ -1799,17 +2110,46 @@ ${hasJournal ? journalPoints.map((pt, idx) => `   - 日誌重點(${idx + 1})：$
             });
         }
 
-        // 匯出為 Obsidian Markdown 檔案
-        function exportToMarkdown() {
+        // 匯出為 Obsidian Markdown 檔案（本機橋接時直寫 ~/Obsidian/zenlife/02領域/yi-daily/，否則下載後由本機監控自動移入）
+        async function exportToMarkdown(options = {}) {
+            const silent = Boolean(options.silent);
             const { dateStr, md } = buildCurrentMarkdown();
+            const filename = `${dateStr}-易經晨報.md`;
+            const statusEl = document.getElementById('auto-obsidian-status');
+
+            if (isLocalBridgeAvailable) {
+                if (statusEl) statusEl.innerHTML = `<span class="text-[#8C6D46]">⏳ 正在寫入 ~/Obsidian/zenlife/02領域/yi-daily/${filename}...</span>`;
+                try {
+                    const resp = await fetchWithTimeout('/api/save-obsidian', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ filename, content: md })
+                    }, 10000);
+                    const data = await resp.json();
+                    if (resp.ok && data.status === 'ok') {
+                        if (statusEl) {
+                            statusEl.innerHTML = `<span class="text-emerald-700 font-medium">✅ 已寫入 ~/Obsidian/zenlife/02領域/yi-daily/${filename}</span>`;
+                        }
+                        if (!silent) showToast(`✅ 已直接寫入 Obsidian：~/Obsidian/zenlife/02領域/yi-daily/${filename}`);
+                        return { ok: true, mode: 'local_file', path: data.path };
+                    }
+                } catch (err) {
+                    console.warn("Local Obsidian save failed, falling back to download:", err);
+                }
+            }
+
             const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = url;
-            a.download = `${dateStr}_易經晨報.md`;
+            a.download = filename;
             a.click();
             URL.revokeObjectURL(url);
-            showToast(`已匯出 ${dateStr}_易經晨報.md，可放入 ~/Obsidian/zenlife/Daily`);
+            if (statusEl) {
+                statusEl.innerHTML = `<span class="text-emerald-700 font-medium">✅ 已下載 ${filename}（將自動移入 ~/Obsidian/zenlife/02領域/yi-daily）</span>`;
+            }
+            if (!silent) showToast(`已下載 ${filename}，將自動移入 ~/Obsidian/zenlife/02領域/yi-daily`);
+            return { ok: true, mode: 'download', filename };
         }
 
         // 顯示提示訊息

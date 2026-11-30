@@ -1,0 +1,7 @@
+# Private daily context generated locally from Obsidian Notes/Review-*.md
+today_context.js
+today_context.json
+
+# macOS & local files
+.DS_Store
+*.log
