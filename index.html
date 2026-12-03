@@ -153,6 +153,7 @@
         const Facebook = (props) => ( <IconBase {...props}><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></IconBase> );
         const Mail = (props) => ( <IconBase {...props}><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></IconBase> );
         const Camera = (props) => ( <IconBase {...props}><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></IconBase> );
+        const Aperture = (props) => ( <IconBase {...props}><circle cx="12" cy="12" r="10"/><line x1="14.31" y1="8" x2="20.05" y2="17.94"/><line x1="9.69" y1="8" x2="21.17" y2="8"/><line x1="7.38" y1="12" x2="13.12" y2="2.06"/><line x1="9.69" y1="16" x2="3.95" y2="6.06"/><line x1="14.31" y1="16" x2="2.83" y2="16"/><line x1="16.62" y1="12" x2="10.88" y2="21.94"/></IconBase> );
         const User = (props) => ( <IconBase {...props}><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></IconBase> );
         const Activity = (props) => ( <IconBase {...props}><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></IconBase> );
         const BarChart = (props) => ( <IconBase {...props}><line x1="12" y1="20" x2="12" y2="10" /><line x1="18" y1="20" x2="18" y2="4" /><line x1="6" y1="20" x2="6" y2="16" /></IconBase> );
@@ -232,6 +233,13 @@
                     url: "https://gavintux.github.io/yi/linkcphoto.html",
                     icon: <Camera className="w-6 h-6" />,
                     color: "bg-sky-100 text-sky-700"
+                },
+                {
+                    title: "攝影師",
+                    desc: "光影口袋-攝影隨身速查",
+                    url: "http://95.217.152.250/photo/",
+                    icon: <Aperture className="w-6 h-6" />,
+                    color: "bg-cyan-100 text-cyan-700"
                 },
                 {
                     title: "數位花園",
