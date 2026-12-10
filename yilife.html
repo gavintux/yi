@@ -942,16 +942,19 @@ function doPost(e) {
             const raw = String(markdownBody || "").replace(/\r\n/g, "\n").trim();
             if (!raw || raw === "沒有昨天日誌" || raw === "沒有內容" || raw === "沒有容") return [];
 
-            // 優先解析結構化 Review-YYYY-MM-DD.md 的高訊號段落
+            // 同時相容新版與舊版 Review-YYYY-MM-DD.md 的高訊號段落
             const priorityPatterns = [
-                { key: "發生過的事", regex: /發生過的事/, limit: 3 },
+                { key: "感恩與亮點", regex: /做得不錯|值得感恩|收穫心態/, limit: 3 },
+                { key: "關鍵事實", regex: /關鍵事實|目標函數|發生過的事/, limit: 3 },
+                { key: "深度反思", regex: /一事深盤|AAR|課題分離|新發現與反思/i, limit: 3 },
                 { key: "內心觸動", regex: /內心觸動/, limit: 2 },
                 { key: "感受與思考", regex: /感受與思考/, limit: 2 },
-                { key: "新發現與反思", regex: /新發現與反思/, limit: 2 },
-                { key: "身體智慧", regex: /身體智慧|內在反思/, limit: 2 },
+                { key: "身體智慧", regex: /身體智慧|內在定力|內在反思/, limit: 2 },
                 { key: "明日目標", regex: /明日目標/, limit: 1 },
-                { key: "明日焦點", regex: /明日重要行程|明日焦點前瞻/, limit: 2 },
-                { key: "明日第一優先", regex: /明日第一優先|Eat that frog/i, limit: 2 }
+                { key: "明日第一優先", regex: /明日第一優先|Eat that frog/i, limit: 2 },
+                { key: "破冰溝通", regex: /真誠破冰|破冰草稿/, limit: 2 },
+                { key: "明日待辦", regex: /滾動待辦|明日重要行程|明日焦點前瞻/, limit: 2 },
+                { key: "直心留白", regex: /直心留白/, limit: 1 }
             ];
 
             const lines = raw.split('\n');
@@ -977,13 +980,19 @@ function doPost(e) {
                 }
 
                 // 忽略環境提示註解與純範本引導語
-                if (/^[（(]\*?註[：:]/.test(s) || /^>\s*(結合直心書寫|經由 Gemini Agent|昨日的前瞻提醒)/.test(s)) {
+                if (
+                    /^[（(]\*?註[：:]/.test(s) ||
+                    /^>\s*\*?(結合直心書寫|經由 Gemini Agent|昨日的前瞻提醒|只記\s*3|每天只挑|僅列今日|AI 今日照鏡提問)/.test(s)
+                ) {
                     continue;
                 }
 
                 const cleaned = cleanObsidianLine(s);
                 if (!cleaned || cleaned.length < 4) continue;
-                if (/^(已完成核心事項|未完成|停滯主因分析)[：:]?$/.test(cleaned)) continue;
+                if (/[：:]$/.test(cleaned)) continue;
+                if (/^(已完成核心事項|未完成|停滯主因分析|時間線與完成事|目標函數快篩|可控\s*vs\.?\s*不可控|可遷移的規律|我的真實想法)/.test(cleaned) && cleaned.length < 35) {
+                    continue;
+                }
 
                 const clipped = cleaned.length > 180 ? cleaned.slice(0, 177) + '…' : cleaned;
                 if (currentSectionKey) {
@@ -1964,26 +1973,68 @@ ${hasJournal ? journalPoints.map((pt, idx) => `   - ${pt}`).join('\n') : `   - �
                         ? runtimeWorkerUrl
                         : `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${activeApiKey}`;
 
-                    const response = await fetchWithTimeout(targetUrl, {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({
-                            contents: [{ parts: [{ text: prompt }] }],
-                            systemInstruction: {
-                                parts: [{ text: systemInstructionText }]
-                            },
-                            generationConfig: {
-                                temperature: 0.2
+                    // 防截斷重試策略：第 1 次限制思考額度並給足輸出 token；若截斷/逾時則關閉思考重試；第 3 次純 maxOutputTokens 保底
+                    const attemptConfigs = [
+                        { temperature: 0.2, maxOutputTokens: 8192, thinkingConfig: { thinkingBudget: 512 } },
+                        { temperature: 0.2, maxOutputTokens: 8192, thinkingConfig: { thinkingBudget: 0 } },
+                        { temperature: 0.2, maxOutputTokens: 8192 }
+                    ];
+
+                    for (let attempt = 0; attempt < attemptConfigs.length; attempt++) {
+                        try {
+                            if (attempt > 0 && statusEl) {
+                                statusEl.textContent = `命理師偵測到回應不完整，正進行第 ${attempt + 1} 次重新解卦...`;
                             }
-                        })
-                    }, 35000);
-                    const data = await response.json();
-                    const aiText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-                    if (aiText) {
-                        contentEl.innerHTML = aiText.replace(/\x60\x60\x60html|\x60\x60\x60/g, '').trim();
-                        statusEl.classList.add('hidden');
-                        return;
+                            const response = await fetchWithTimeout(targetUrl, {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({
+                                    contents: [{ parts: [{ text: prompt }] }],
+                                    systemInstruction: {
+                                        parts: [{ text: systemInstructionText }]
+                                    },
+                                    generationConfig: attemptConfigs[attempt]
+                                })
+                            }, 50000);
+                            const data = await response.json();
+                            const candidate = data?.candidates?.[0];
+                            const finishReason = candidate?.finishReason || "";
+                            const parts = candidate?.content?.parts || [];
+                            const rawAiText = parts
+                                .filter(p => p && !p.thought && typeof p.text === 'string')
+                                .map(p => p.text)
+                                .join('\n')
+                                .replace(/\x60\x60\x60html|\x60\x60\x60/gi, '')
+                                .trim();
+
+                            const headingCount = (rawAiText.match(/<h[34][^>]*>/gi) || []).length;
+                            const plainTail = rawAiText.replace(/<[^>]+>/g, '').trim();
+                            const endsAbruptly = /[，、：:（(「『]$/.test(plainTail);
+                            const isComplete = Boolean(
+                                rawAiText &&
+                                plainTail.length >= 450 &&
+                                headingCount >= 4 &&
+                                finishReason !== 'MAX_TOKENS' &&
+                                !endsAbruptly
+                            );
+
+                            if (isComplete) {
+                                contentEl.innerHTML = rawAiText;
+                                statusEl.classList.add('hidden');
+                                statusEl.textContent = "命理師正依據您的實際三才資料排盤解卦中...";
+                                return;
+                            }
+                            console.warn(`AI guidance attempt ${attempt + 1} incomplete:`, {
+                                finishReason,
+                                length: plainTail.length,
+                                headingCount,
+                                endsAbruptly
+                            });
+                        } catch (attemptErr) {
+                            console.warn(`AI guidance attempt ${attempt + 1} failed:`, attemptErr);
+                        }
                     }
+                    statusEl.textContent = "命理師正依據您的實際三才資料排盤解卦中...";
                 } catch (err) {
                     console.warn("Fallback to strict local synthesis:", err);
                 }
