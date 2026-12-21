@@ -1,3 +1,25 @@
 name = "yi"
 main = "worker.js"
 compatibility_date = "2026-01-01"
+
+# Cloudflare 原生頻率限制：每個 IP 每 60 秒最多呼叫 10 次 Gemini API
+[[ratelimits]]
+name = "GEMINI_RATE_LIMITER"
+namespace_id = "1001"
+
+  [ratelimits.simple]
+  limit = 10
+  period = 60
+
+# 開啟 Workers Logs 與 Traces，便於追蹤呼叫來源與 Token 消耗
+[observability]
+enabled = true
+redact_query_string = true
+
+  [observability.logs]
+  enabled = true
+  head_sampling_rate = 1
+
+  [observability.traces]
+  enabled = true
+  head_sampling_rate = 0.1

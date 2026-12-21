@@ -495,7 +495,9 @@
                         } catch (e) {}
 
                         // 針對常見錯誤狀態碼進行處理
-                        if (response.status === 400 || response.status === 403 || response.status === 500) {
+                        if (response.status === 429) {
+                            throw new Error(`呼叫過於頻繁，請稍候 1 分鐘再試。(${errorMessage})`);
+                        } else if (response.status === 400 || response.status === 401 || response.status === 403 || response.status === 413 || response.status === 500) {
                             throw new Error(`解卦服務回應錯誤，請檢查 Cloudflare Worker 設定。(${errorMessage})`);
                         } else if (response.status === 404) {
                             throw new Error(`找不到指定的模型或 Worker 路徑 (404)。(${errorMessage})`);
