@@ -136,9 +136,80 @@
         const parseCategories = (s) => (!s ? ['未分類'] : s.split(/[,，\s]+/).filter(c=>c.trim().length>0));
         
         const getUserName = (user) => {
-            if (!user || !user.email) return "Guest";
+            if (!user) return "Guest";
+            if (user.displayName && user.displayName.trim()) return user.displayName.trim();
+            if (!user.email) return "User";
             const name = user.email.split('@')[0];
             return name.charAt(0).toUpperCase() + name.slice(1);
+        };
+
+        const SOCIAL_PROVIDERS = [
+            { key: 'google', providerId: 'google.com', label: 'Google' },
+            { key: 'facebook', providerId: 'facebook.com', label: 'Facebook' },
+            { key: 'apple', providerId: 'apple.com', label: 'Apple' },
+            { key: 'github', providerId: 'github.com', label: 'GitHub' }
+        ];
+
+        const createAuthProvider = (providerKey) => {
+            if (providerKey === 'google') {
+                const p = new firebase.auth.GoogleAuthProvider();
+                p.setCustomParameters({ prompt: 'select_account' });
+                return p;
+            }
+            if (providerKey === 'facebook') {
+                const p = new firebase.auth.FacebookAuthProvider();
+                p.addScope('email');
+                return p;
+            }
+            if (providerKey === 'apple') {
+                const p = new firebase.auth.OAuthProvider('apple.com');
+                p.addScope('email');
+                p.addScope('name');
+                return p;
+            }
+            if (providerKey === 'github') {
+                const p = new firebase.auth.GithubAuthProvider();
+                p.addScope('user:email');
+                return p;
+            }
+            throw new Error('不支援的登入提供者');
+        };
+
+        const formatAuthError = (err) => {
+            const code = err?.code || '';
+            switch (code) {
+                case 'auth/invalid-credential':
+                case 'auth/wrong-password':
+                case 'auth/user-not-found':
+                    return 'Email 或密碼錯誤，請確認後重試（或點擊「忘記密碼」重設）。';
+                case 'auth/email-already-in-use':
+                    return '此 Email 已被註冊，請改用「登入」或「忘記密碼」。';
+                case 'auth/weak-password':
+                    return '密碼長度不足，請輸入至少 6 個字元的密碼。';
+                case 'auth/invalid-email':
+                    return 'Email 格式不正確，請重新確認。';
+                case 'auth/too-many-requests':
+                    return '嘗試次數過多，請稍候幾分鐘後再試。';
+                case 'auth/popup-closed-by-user':
+                case 'auth/cancelled-popup-request':
+                    return '已取消第三方登入視窗。';
+                case 'auth/popup-blocked':
+                    return '瀏覽器封鎖了彈出視窗，請允許彈窗後重試。';
+                case 'auth/account-exists-with-different-credential':
+                    return '此 Email 已使用其他方式註冊。請先用原方式登入，再由左側選單「帳號與密碼」連結此社群帳號，即可共用原資料。';
+                case 'auth/credential-already-in-use':
+                    return '此第三方帳號已綁定至另一個 Mandala 帳號。';
+                case 'auth/provider-already-linked':
+                    return '此第三方帳號已經連結至目前帳號。';
+                case 'auth/operation-not-allowed':
+                    return '此登入方式尚未在 Firebase Console (linkc-mandala) 啟用，請至 Authentication → Sign-in method 開啟。';
+                case 'auth/unauthorized-domain':
+                    return '目前網域尚未加入 Firebase Console 的 Authorized domains 白名單。';
+                case 'auth/requires-recent-login':
+                    return '為了保護帳號安全，請重新登入後再執行此操作。';
+                default:
+                    return err?.message || '驗證過程發生未知錯誤，請稍後再試。';
+            }
         };
 
         // 整理後的輕量化 Emoji 庫，兼顧安全與多元選擇
@@ -170,7 +241,12 @@
             Tag: () => <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"></path></svg>,
             Eye: () => <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /></svg>,
             ChevronLeft: () => <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 19l-7-7 7-7" /></svg>,
-            ChevronRight: () => <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5l7 7-7 7" /></svg>
+            ChevronRight: () => <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5l7 7-7 7" /></svg>,
+            Key: () => <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" /></svg>,
+            Google: () => <svg className="w-4 h-4" viewBox="0 0 24 24"><path fill="#EA4335" d="M12 5.04c1.94 0 3.51.68 4.75 1.81l3.51-3.51C18.13 1.35 15.33 0 12 0 7.31 0 3.25 2.69 1.27 6.61l4.08 3.17C6.32 6.86 8.93 5.04 12 5.04z"/><path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58l3.76 2.91c2.2-2.03 3.66-5.02 3.66-8.73z"/><path fill="#FBBC05" d="M5.35 14.22A7.22 7.22 0 014.97 12c0-.77.14-1.52.38-2.22L1.27 6.61A11.98 11.98 0 000 12c0 1.94.46 3.77 1.27 5.39l4.08-3.17z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.76-2.91c-1.08.72-2.45 1.16-4.17 1.16-3.07 0-5.68-1.82-6.65-4.74l-4.08 3.17C3.25 21.31 7.31 24 12 24z"/></svg>,
+            Facebook: () => <svg className="w-4 h-4" viewBox="0 0 24 24" fill="#1877F2"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>,
+            Apple: () => <svg className="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M17.05 20.28c-.98.95-2.05.88-3.08.4-1.09-.5-2.08-.48-3.24 0-1.44.62-2.2.44-3.06-.4C2.79 15.25 3.51 7.59 9.05 7.31c1.35.07 2.29.74 3.08.8 1.18-.24 2.31-.93 3.57-.84 1.51.12 2.65.72 3.4 1.8-3.12 1.87-2.38 5.98.48 7.13-.57 1.5-1.31 2.99-2.54 4.09zM12.03 7.25c-.15-2.23 1.66-4.07 3.74-4.25.29 2.58-2.34 4.5-3.74 4.25z"/></svg>,
+            GitHub: () => <svg className="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
         };
 
         const { useState, useEffect, useMemo, useRef } = React;
@@ -207,11 +283,22 @@
             // States
             const [user, setUser] = useState(null);
             const [viewMode, setViewMode] = useState('browser');
-            const [authMode, setAuthMode] = useState('login');
+            const [authMode, setAuthMode] = useState('login'); // 'login' | 'register' | 'reset'
             const [email, setEmail] = useState('');
             const [password, setPassword] = useState('');
             const [authError, setAuthError] = useState('');
+            const [authNotice, setAuthNotice] = useState('');
+            const [socialLoading, setSocialLoading] = useState('');
             const [loading, setLoading] = useState(true);
+
+            // Account & Password Modal States
+            const [showAccountModal, setShowAccountModal] = useState(false);
+            const [currentPwd, setCurrentPwd] = useState('');
+            const [newPwd, setNewPwd] = useState('');
+            const [confirmPwd, setConfirmPwd] = useState('');
+            const [accountMsg, setAccountMsg] = useState({ type: '', text: '' });
+            const [accountBusy, setAccountBusy] = useState(false);
+            const [linkedProviders, setLinkedProviders] = useState([]);
             const [isUploading, setIsUploading] = useState(false);
             const [isSidebarOpen, setIsSidebarOpen] = useState(false);
             const [showAllTags, setShowAllTags] = useState(false);
@@ -308,12 +395,17 @@
                     setLoading(false);
                     return;
                 }
+                auth.getRedirectResult().catch(err => {
+                    if (err) setAuthError(formatAuthError(err));
+                });
                 const unsubscribe = auth.onAuthStateChanged(u => {
                     if (u) {
                         setUser(u);
+                        setLinkedProviders((u.providerData || []).map(p => p.providerId));
                     } else {
                         // 預設可提供訪客登入
                         setUser(null);
+                        setLinkedProviders([]);
                     }
                     setLoading(false);
                 });
@@ -380,13 +472,159 @@
 
             // --- Handlers ---
             const handleAuth = async (e) => {
-                e.preventDefault(); setLoading(true); setAuthError('');
+                e.preventDefault(); setLoading(true); setAuthError(''); setAuthNotice('');
                 try {
                     if (!auth) throw new Error("Firebase 服務未正確初始化，請使用下方的訪客模式。");
-                    if (authMode === 'login') await auth.signInWithEmailAndPassword(email, password);
-                    else await auth.createUserWithEmailAndPassword(email, password);
-                } catch(err) { setAuthError(err.message); }
+                    const trimmedEmail = email.trim();
+                    if (authMode === 'reset') {
+                        if (!trimmedEmail) throw new Error('請輸入註冊的 Email。');
+                        await auth.sendPasswordResetEmail(trimmedEmail);
+                        setAuthNotice(`已寄送重設密碼信至 ${trimmedEmail}，請檢查收件匣或垃圾郵件匣。`);
+                    } else if (authMode === 'login') {
+                        await auth.signInWithEmailAndPassword(trimmedEmail, password);
+                    } else {
+                        await auth.createUserWithEmailAndPassword(trimmedEmail, password);
+                    }
+                } catch(err) {
+                    setAuthError(formatAuthError(err));
+                }
                 setLoading(false);
+            };
+
+            const handleSocialLogin = async (providerKey) => {
+                setAuthError(''); setAuthNotice('');
+                if (!auth) {
+                    setAuthError("Firebase 服務未正確初始化，請使用下方的訪客模式。");
+                    return;
+                }
+                setSocialLoading(providerKey);
+                try {
+                    const provider = createAuthProvider(providerKey);
+                    await auth.signInWithPopup(provider);
+                } catch (err) {
+                    if (err?.code === 'auth/popup-blocked') {
+                        try {
+                            const provider = createAuthProvider(providerKey);
+                            await auth.signInWithRedirect(provider);
+                            return;
+                        } catch (redirErr) {
+                            setAuthError(formatAuthError(redirErr));
+                        }
+                    } else {
+                        setAuthError(formatAuthError(err));
+                    }
+                } finally {
+                    setSocialLoading('');
+                }
+            };
+
+            const openAccountModal = () => {
+                setCurrentPwd('');
+                setNewPwd('');
+                setConfirmPwd('');
+                setAccountMsg({ type: '', text: '' });
+                if (auth?.currentUser) {
+                    setLinkedProviders((auth.currentUser.providerData || []).map(p => p.providerId));
+                }
+                setShowAccountModal(true);
+                setIsSidebarOpen(false);
+            };
+
+            const handleChangePassword = async (e) => {
+                e.preventDefault();
+                setAccountMsg({ type: '', text: '' });
+                const currentUser = auth?.currentUser;
+                if (!currentUser) {
+                    setAccountMsg({ type: 'error', text: '找不到登入中的雲端帳號。' });
+                    return;
+                }
+                if (newPwd.length < 6) {
+                    setAccountMsg({ type: 'error', text: '新密碼至少需要 6 個字元。' });
+                    return;
+                }
+                if (newPwd !== confirmPwd) {
+                    setAccountMsg({ type: 'error', text: '兩次輸入的新密碼不一致。' });
+                    return;
+                }
+
+                const hasPasswordProvider = (currentUser.providerData || []).some(p => p.providerId === 'password');
+                setAccountBusy(true);
+                try {
+                    if (hasPasswordProvider) {
+                        if (!currentPwd) {
+                            setAccountMsg({ type: 'error', text: '請輸入目前密碼以驗證身分。' });
+                            setAccountBusy(false);
+                            return;
+                        }
+                        const cred = firebase.auth.EmailAuthProvider.credential(currentUser.email, currentPwd);
+                        await currentUser.reauthenticateWithCredential(cred);
+                        await currentUser.updatePassword(newPwd);
+                        setAccountMsg({ type: 'success', text: '密碼已成功更新！下次請使用新密碼登入。' });
+                    } else {
+                        if (!currentUser.email) {
+                            setAccountMsg({ type: 'error', text: '目前第三方帳號未提供 Email，無法綁定密碼登入。' });
+                            setAccountBusy(false);
+                            return;
+                        }
+                        const cred = firebase.auth.EmailAuthProvider.credential(currentUser.email, newPwd);
+                        await currentUser.linkWithCredential(cred);
+                        setLinkedProviders((currentUser.providerData || []).map(p => p.providerId));
+                        setAccountMsg({ type: 'success', text: '已為此帳號新增 Email/密碼登入方式！' });
+                    }
+                    setCurrentPwd('');
+                    setNewPwd('');
+                    setConfirmPwd('');
+                } catch (err) {
+                    setAccountMsg({ type: 'error', text: formatAuthError(err) });
+                } finally {
+                    setAccountBusy(false);
+                }
+            };
+
+            const handleSendResetEmailForCurrentUser = async () => {
+                const currentUser = auth?.currentUser;
+                if (!currentUser?.email) {
+                    setAccountMsg({ type: 'error', text: '目前帳號沒有可寄信的 Email。' });
+                    return;
+                }
+                setAccountBusy(true);
+                setAccountMsg({ type: '', text: '' });
+                try {
+                    await auth.sendPasswordResetEmail(currentUser.email);
+                    setAccountMsg({ type: 'success', text: `已寄送重設密碼信至 ${currentUser.email}，請前往信箱確認。` });
+                } catch (err) {
+                    setAccountMsg({ type: 'error', text: formatAuthError(err) });
+                } finally {
+                    setAccountBusy(false);
+                }
+            };
+
+            const handleToggleLinkProvider = async (providerItem) => {
+                const currentUser = auth?.currentUser;
+                if (!currentUser) return;
+                setAccountBusy(true);
+                setAccountMsg({ type: '', text: '' });
+                const isLinked = linkedProviders.includes(providerItem.providerId);
+                try {
+                    if (isLinked) {
+                        if (linkedProviders.length <= 1) {
+                            setAccountMsg({ type: 'error', text: '至少需保留 1 種登入方式，無法解除最後一個連結。' });
+                            return;
+                        }
+                        await currentUser.unlink(providerItem.providerId);
+                        setLinkedProviders((currentUser.providerData || []).map(p => p.providerId));
+                        setAccountMsg({ type: 'success', text: `已解除 ${providerItem.label} 帳號連結。` });
+                    } else {
+                        const provider = createAuthProvider(providerItem.key);
+                        await currentUser.linkWithPopup(provider);
+                        setLinkedProviders((currentUser.providerData || []).map(p => p.providerId));
+                        setAccountMsg({ type: 'success', text: `已成功連結 ${providerItem.label} 帳號！之後可直接用 ${providerItem.label} 登入並保留所有原資料。` });
+                    }
+                } catch (err) {
+                    setAccountMsg({ type: 'error', text: formatAuthError(err) });
+                } finally {
+                    setAccountBusy(false);
+                }
             };
 
             const fetchFileList = async (u = user) => {
@@ -1101,10 +1339,13 @@
                     </div>
 
                     <div className="border-t my-2 pt-2 mt-auto shrink-0">
-                        <button onClick={()=>{ setModalMode('new'); setShowSaveAsModal(true); setIsSidebarOpen(false); }} className="w-full text-left p-2"><Icons.Plus/> 新增檔案</button>
-                        <button onClick={()=>{ setShowImportModal(true); setIsSidebarOpen(false); }} className="w-full text-left p-2"><Icons.Share/> 匯入檔案</button>
-                        <button onClick={()=>window.open(USER_CONFIG.seo.logoLink, '_blank')} className="w-full text-left p-2"><Icons.Home/> 個人首頁</button>
-                        <button onClick={()=>{ if(user?.isGuest) { setUser(null); } else { auth.signOut(); } }} className="w-full text-left p-2"><Icons.SignOut/> 登出</button>
+                        <button onClick={()=>{ setModalMode('new'); setShowSaveAsModal(true); setIsSidebarOpen(false); }} className="w-full text-left p-2 flex items-center gap-2 hover:bg-stone-50 rounded"><Icons.Plus/> 新增檔案</button>
+                        <button onClick={()=>{ setShowImportModal(true); setIsSidebarOpen(false); }} className="w-full text-left p-2 flex items-center gap-2 hover:bg-stone-50 rounded"><Icons.Share/> 匯入檔案</button>
+                        <button onClick={()=>window.open(USER_CONFIG.seo.logoLink, '_blank', 'noopener,noreferrer')} className="w-full text-left p-2 flex items-center gap-2 hover:bg-stone-50 rounded"><Icons.Home/> 個人首頁</button>
+                        {!user?.isGuest && (
+                            <button onClick={openAccountModal} className="w-full text-left p-2 flex items-center gap-2 hover:bg-stone-50 rounded text-stone-700"><Icons.Key/> 帳號與密碼</button>
+                        )}
+                        <button onClick={()=>{ if(user?.isGuest) { setUser(null); } else { auth.signOut(); } }} className="w-full text-left p-2 flex items-center gap-2 hover:bg-stone-50 rounded text-rose-600"><Icons.SignOut/> 登出</button>
                     </div>
                 </>
             );
@@ -1127,29 +1368,96 @@
                         <div className="bg-white p-8 rounded-2xl shadow-xl w-full max-w-md text-center">
                             <div className="mb-6">
                                 <h1 className="text-3xl font-bold text-stone-800 garden-title mb-1">Mandala Garden</h1>
-                                <p className="text-stone-500 text-sm">您的思維花園</p>
+                                <p className="text-stone-500 text-sm">
+                                    {authMode === 'reset' ? '重設您的帳號密碼' : (authMode === 'register' ? '建立您的思維花園帳號' : '您的思維花園')}
+                                </p>
                             </div>
                             <form onSubmit={handleAuth} className="space-y-4 text-left">
-                                <input className="w-full p-3 border rounded-xl outline-none focus:ring-2 focus:ring-emerald-500" type="email" placeholder="Email" value={email} onChange={e=>setEmail(e.target.value)} required={authMode!=='guest'} />
-                                <input className="w-full p-3 border rounded-xl outline-none focus:ring-2 focus:ring-emerald-500" type="password" placeholder="Password" value={password} onChange={e=>setPassword(e.target.value)} required={authMode!=='guest'} />
-                                {authError && <div className="text-red-500 text-xs">{authError}</div>}
-                                <button className="w-full p-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold transition shadow-md">{authMode==='login'?'登入':'註冊'}</button>
+                                <input className="w-full p-3 border rounded-xl outline-none focus:ring-2 focus:ring-emerald-500" type="email" autoComplete="username" placeholder="Email" value={email} onChange={e=>setEmail(e.target.value)} required />
+                                {authMode !== 'reset' && (
+                                    <input className="w-full p-3 border rounded-xl outline-none focus:ring-2 focus:ring-emerald-500" type="password" autoComplete={authMode === 'login' ? 'current-password' : 'new-password'} placeholder="密碼（至少 6 字元）" value={password} onChange={e=>setPassword(e.target.value)} required />
+                                )}
+                                {authError && <div className="text-red-600 bg-red-50 border border-red-200 rounded-xl p-2.5 text-xs leading-relaxed">{authError}</div>}
+                                {authNotice && <div className="text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-xl p-2.5 text-xs leading-relaxed">{authNotice}</div>}
+                                <button disabled={!!socialLoading} className="w-full p-3 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white rounded-xl font-bold transition shadow-md">
+                                    {authMode === 'reset' ? '寄送重設密碼信' : (authMode === 'login' ? '登入' : '註冊')}
+                                </button>
                             </form>
-                            <button onClick={()=>setAuthMode(authMode==='login'?'register':'login')} className="w-full mt-4 text-sm text-stone-500 underline transition hover:text-stone-700">{authMode==='login'?'沒有帳號？註冊':'已有帳號？登入'}</button>
-                            
-                            <div className="relative my-6 flex py-1 items-center">
+
+                            <div className="mt-4 flex items-center justify-between text-xs sm:text-sm text-stone-500 px-1">
+                                <button
+                                    type="button"
+                                    onClick={() => { setAuthMode(authMode === 'login' ? 'register' : 'login'); setAuthError(''); setAuthNotice(''); }}
+                                    className="underline transition hover:text-stone-700"
+                                >
+                                    {authMode === 'login' ? '沒有帳號？註冊' : '返回登入'}
+                                </button>
+                                {authMode !== 'reset' && (
+                                    <button
+                                        type="button"
+                                        onClick={() => { setAuthMode('reset'); setAuthError(''); setAuthNotice(''); }}
+                                        className="underline transition hover:text-emerald-700"
+                                    >
+                                        忘記密碼？重設密碼
+                                    </button>
+                                )}
+                            </div>
+
+                            <div className="relative my-5 flex py-1 items-center">
+                                <div className="flex-grow border-t border-stone-200"></div>
+                                <span className="flex-shrink mx-3 text-stone-400 text-xs font-bold">使用第三方帳號快速登入</span>
+                                <div className="flex-grow border-t border-stone-200"></div>
+                            </div>
+
+                            <div className="grid grid-cols-2 gap-2.5">
+                                <button
+                                    type="button"
+                                    disabled={!!socialLoading}
+                                    onClick={() => handleSocialLogin('google')}
+                                    className="p-2.5 bg-white border border-stone-200 hover:bg-stone-50 text-stone-700 rounded-xl text-sm font-medium transition shadow-sm flex items-center justify-center gap-2 disabled:opacity-50"
+                                >
+                                    <Icons.Google /> <span>{socialLoading === 'google' ? '登入中...' : 'Google'}</span>
+                                </button>
+                                <button
+                                    type="button"
+                                    disabled={!!socialLoading}
+                                    onClick={() => handleSocialLogin('facebook')}
+                                    className="p-2.5 bg-white border border-stone-200 hover:bg-blue-50/50 text-stone-700 rounded-xl text-sm font-medium transition shadow-sm flex items-center justify-center gap-2 disabled:opacity-50"
+                                >
+                                    <Icons.Facebook /> <span>{socialLoading === 'facebook' ? '登入中...' : 'Facebook'}</span>
+                                </button>
+                                <button
+                                    type="button"
+                                    disabled={!!socialLoading}
+                                    onClick={() => handleSocialLogin('apple')}
+                                    className="p-2.5 bg-stone-900 hover:bg-black text-white rounded-xl text-sm font-medium transition shadow-sm flex items-center justify-center gap-2 disabled:opacity-50"
+                                >
+                                    <Icons.Apple /> <span>{socialLoading === 'apple' ? '登入中...' : 'Apple'}</span>
+                                </button>
+                                <button
+                                    type="button"
+                                    disabled={!!socialLoading}
+                                    onClick={() => handleSocialLogin('github')}
+                                    className="p-2.5 bg-stone-800 hover:bg-stone-900 text-white rounded-xl text-sm font-medium transition shadow-sm flex items-center justify-center gap-2 disabled:opacity-50"
+                                >
+                                    <Icons.GitHub /> <span>{socialLoading === 'github' ? '登入中...' : 'GitHub'}</span>
+                                </button>
+                            </div>
+
+                            <div className="relative my-5 flex py-1 items-center">
                                 <div className="flex-grow border-t border-stone-200"></div>
                                 <span className="flex-shrink mx-4 text-stone-400 text-xs font-bold">或</span>
                                 <div className="flex-grow border-t border-stone-200"></div>
                             </div>
-                            
+
                             <button 
+                                type="button"
                                 onClick={() => {
                                     const guestUser = { uid: 'guest-user', email: 'guest@mandala.garden', isGuest: true };
                                     setUser(guestUser);
                                     fetchFileList(guestUser);
                                 }} 
-                                className="w-full p-3 bg-stone-50 border border-stone-300 hover:bg-stone-100 text-stone-700 rounded-xl font-bold transition shadow-sm flex items-center justify-center gap-2"
+                                className="w-full p-3 bg-stone-50 border border-stone-300 hover:bg-stone-100 text-stone-700 rounded-xl font-bold transition shadow-sm flex items-center justify-center gap-2 text-sm"
                             >
                                 🌿 進入單機訪客模式 (安全無虞)
                             </button>
@@ -1567,6 +1875,119 @@
                                                 </div>
                                             </div>
                                         ))}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+
+                    {/* 帳號安全設定 Modal：變更密碼、重設密碼信、連結第三方社群帳號 */}
+                    {showAccountModal && !user?.isGuest && (
+                        <div className="fixed inset-0 z-[70] flex items-center justify-center bg-stone-900/50 backdrop-blur-sm p-4" onClick={() => setShowAccountModal(false)}>
+                            <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md max-h-[90vh] overflow-y-auto p-6 border border-stone-100" onClick={e => e.stopPropagation()}>
+                                <div className="flex justify-between items-center pb-4 border-b border-stone-100 mb-5">
+                                    <div>
+                                        <h3 className="text-lg font-bold text-stone-800 flex items-center gap-2"><Icons.Key /> 帳號與密碼設定</h3>
+                                        <p className="text-xs text-stone-400 mt-0.5 truncate">{user?.email || getUserName(user)}</p>
+                                    </div>
+                                    <button type="button" onClick={() => setShowAccountModal(false)} className="text-stone-400 hover:text-stone-600 p-1"><Icons.X /></button>
+                                </div>
+
+                                {accountMsg.text && (
+                                    <div className={`mb-4 p-3 rounded-xl text-xs font-medium leading-relaxed border ${accountMsg.type === 'success' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-red-50 text-red-600 border-red-200'}`}>
+                                        {accountMsg.text}
+                                    </div>
+                                )}
+
+                                {/* 1. 變更密碼 / 綁定密碼 */}
+                                <div className="mb-6">
+                                    <h4 className="text-xs font-bold text-stone-500 uppercase tracking-wider mb-3">
+                                        {linkedProviders.includes('password') ? '變更密碼' : '新增 Email / 密碼登入'}
+                                    </h4>
+                                    <form onSubmit={handleChangePassword} className="space-y-3">
+                                        {linkedProviders.includes('password') && (
+                                            <input
+                                                type="password"
+                                                autoComplete="current-password"
+                                                placeholder="目前密碼"
+                                                value={currentPwd}
+                                                onChange={e => setCurrentPwd(e.target.value)}
+                                                disabled={accountBusy}
+                                                className="w-full p-2.5 text-sm border border-stone-200 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500"
+                                                required
+                                            />
+                                        )}
+                                        <input
+                                            type="password"
+                                            autoComplete="new-password"
+                                            placeholder="新密碼（至少 6 字元）"
+                                            value={newPwd}
+                                            onChange={e => setNewPwd(e.target.value)}
+                                            disabled={accountBusy}
+                                            className="w-full p-2.5 text-sm border border-stone-200 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500"
+                                            required
+                                        />
+                                        <input
+                                            type="password"
+                                            autoComplete="new-password"
+                                            placeholder="確認新密碼"
+                                            value={confirmPwd}
+                                            onChange={e => setConfirmPwd(e.target.value)}
+                                            disabled={accountBusy}
+                                            className="w-full p-2.5 text-sm border border-stone-200 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500"
+                                            required
+                                        />
+                                        <div className="flex gap-2">
+                                            <button
+                                                type="submit"
+                                                disabled={accountBusy}
+                                                className="flex-1 py-2.5 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-sm font-bold rounded-xl transition"
+                                            >
+                                                {accountBusy ? '處理中...' : (linkedProviders.includes('password') ? '更新密碼' : '設定密碼')}
+                                            </button>
+                                            {user?.email && (
+                                                <button
+                                                    type="button"
+                                                    disabled={accountBusy}
+                                                    onClick={handleSendResetEmailForCurrentUser}
+                                                    className="px-3 py-2.5 bg-stone-100 hover:bg-stone-200 disabled:opacity-50 text-stone-600 text-xs font-medium rounded-xl transition whitespace-nowrap"
+                                                >
+                                                    寄重設信
+                                                </button>
+                                            )}
+                                        </div>
+                                    </form>
+                                </div>
+
+                                {/* 2. 連結第三方社群帳號（保留同一個 UID 資料） */}
+                                <div className="pt-5 border-t border-stone-100">
+                                    <h4 className="text-xs font-bold text-stone-500 uppercase tracking-wider mb-1">第三方帳號連結</h4>
+                                    <p className="text-[11px] text-stone-400 mb-3">連結後可使用社群帳號直接登入，並完整保留目前的曼陀羅資料。</p>
+                                    <div className="space-y-2">
+                                        {SOCIAL_PROVIDERS.map(item => {
+                                            const isLinked = linkedProviders.includes(item.providerId);
+                                            const IconComp = item.key === 'google' ? Icons.Google
+                                                : item.key === 'facebook' ? Icons.Facebook
+                                                : item.key === 'apple' ? Icons.Apple
+                                                : Icons.GitHub;
+                                            return (
+                                                <div key={item.key} className="flex items-center justify-between p-2.5 rounded-xl border border-stone-100 bg-stone-50/70">
+                                                    <div className="flex items-center gap-2.5 text-sm font-medium text-stone-700">
+                                                        <IconComp />
+                                                        <span>{item.label}</span>
+                                                        {isLinked && <span className="text-[10px] px-2 py-0.5 bg-emerald-100 text-emerald-700 rounded-full font-bold">已連結</span>}
+                                                    </div>
+                                                    <button
+                                                        type="button"
+                                                        disabled={accountBusy || (isLinked && linkedProviders.length <= 1)}
+                                                        onClick={() => handleToggleLinkProvider(item)}
+                                                        className={`text-xs px-3 py-1.5 rounded-lg font-medium transition disabled:opacity-40 ${isLinked ? 'text-rose-600 hover:bg-rose-50 border border-rose-200 bg-white' : 'text-emerald-700 hover:bg-emerald-50 border border-emerald-200 bg-white'}`}
+                                                    >
+                                                        {isLinked ? '解除連結' : '連結帳號'}
+                                                    </button>
+                                                </div>
+                                            );
+                                        })}
                                     </div>
                                 </div>
                             </div>
