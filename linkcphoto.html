@@ -248,6 +248,7 @@
         .custom-cluster-icon { background: none; border: none; }
         .cluster-marker-inner { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; background-color: var(--primary-color); color: white; border-radius: 50%; font-weight: 700; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.15); border: 2px solid white; font-size: 0.875rem; }
         .leaflet-top.leaflet-right { margin-top: 10px; margin-right: 10px; }
+        .dark-map-tiles { filter: invert(100%) hue-rotate(180deg) brightness(95%) contrast(90%); }
     </style>
 </head>
 <body>
@@ -870,16 +871,43 @@
             const onSelectPhotoRef = useRef(onSelectPhoto);
             onSelectPhotoRef.current = onSelectPhoto;
 
-            const [currentStyle, setCurrentStyle] = useState('voyager');
+            const [currentStyle, setCurrentStyle] = useState('osm');
             const [mapReady, setMapReady] = useState(false);
             const [mapError, setMapError] = useState('');
 
+            // 全數採用完全免費、免 API Key、無浮水印圖資（取代改收費/需 Key 的 CARTO）
             const mapStyles = useMemo(() => ({
-                voyager: { name: '探險 (Voyager)', url: 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png' },
-                osm: { name: '標準 (OSM)', url: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png' },
-                positron: { name: '簡約白 (Positron)', url: 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png' },
-                dark: { name: '深色 (Dark)', url: 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png' },
-                satellite: { name: '衛星 (Satellite)', url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}' }
+                osm: {
+                    name: '標準 (OSM)',
+                    url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                    maxNativeZoom: 19,
+                    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" rel="noopener noreferrer" target="_blank">OpenStreetMap</a> contributors'
+                },
+                topo: {
+                    name: '地形 (Topo)',
+                    url: 'https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png',
+                    maxNativeZoom: 17,
+                    attribution: 'Map data: &copy; <a href="https://www.openstreetmap.org/copyright" rel="noopener noreferrer" target="_blank">OpenStreetMap</a>, SRTM | Style: &copy; <a href="https://opentopomap.org" rel="noopener noreferrer" target="_blank">OpenTopoMap</a>'
+                },
+                light: {
+                    name: '簡約白 (Light)',
+                    url: 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}',
+                    maxNativeZoom: 16,
+                    attribution: 'Tiles &copy; Esri &mdash; Esri, DeLorme, NAVTEQ'
+                },
+                dark: {
+                    name: '深色 (Dark)',
+                    url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                    maxNativeZoom: 19,
+                    className: 'dark-map-tiles',
+                    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" rel="noopener noreferrer" target="_blank">OpenStreetMap</a> contributors'
+                },
+                satellite: {
+                    name: '衛星 (Satellite)',
+                    url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+                    maxNativeZoom: 19,
+                    attribution: 'Tiles &copy; Esri &mdash; Source: Esri, Maxar, Earthstar Geographics'
+                }
             }), []);
 
             useEffect(() => {
@@ -931,10 +959,12 @@
                 if (!mapReady || !mapRef.current) return;
                 const L = window.L;
                 if (tileLayerRef.current) mapRef.current.removeLayer(tileLayerRef.current);
-                const style = mapStyles[currentStyle] || mapStyles.voyager;
+                const style = mapStyles[currentStyle] || mapStyles.osm;
                 tileLayerRef.current = L.tileLayer(style.url, {
-                    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" rel="noopener noreferrer" target="_blank">OpenStreetMap</a> contributors',
-                    maxZoom: 19
+                    attribution: style.attribution,
+                    maxZoom: 19,
+                    maxNativeZoom: style.maxNativeZoom || 19,
+                    className: style.className || ''
                 }).addTo(mapRef.current);
                 if (clusterGroupRef.current) clusterGroupRef.current.bringToFront();
             }, [mapReady, currentStyle, mapStyles]);
