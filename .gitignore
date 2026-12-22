@@ -2,6 +2,10 @@
 today_context.js
 today_context.json
 
+# Firebase Security Rules (published via Firebase Console, keep out of public web root)
+firestore.rules
+storage.rules
+
 # macOS & local files
 .DS_Store
 *.log

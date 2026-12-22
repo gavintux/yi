@@ -1,599 +1,1046 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { initializeApp } from 'firebase/app';
-import { getAuth, signInAnonymously, onAuthStateChanged } from 'firebase/auth';
-import { 
-    getFirestore, collection, addDoc, updateDoc, deleteDoc, 
-    doc, onSnapshot, query, orderBy, where, serverTimestamp 
-} from 'firebase/firestore';
-import { 
-    LayoutGrid, Share2, Image, BarChart, BookOpen, Globe, 
-    Plus, Search, FileText, CheckSquare, Save, Trash2, 
-    Menu, X, ExternalLink, Lock, Unlock, LogOut,
-    Calendar as CalendarIcon, Sparkles, Tag, ListFilter,
-    Bold, Italic, List, Check, ChevronDown, ChevronRight,
-    ArrowLeft, Eye, Edit3
-} from 'lucide-react';
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="referrer" content="strict-origin-when-cross-origin">
+    <title>MindNexus Hub | 思維與筆記中樞</title>
 
-// --- Firebase Configuration ---
-// Using the configuration provided in your files
-const firebaseConfig = {
-    apiKey: "AIzaSyDwXsplXePeD1wU1GG4BwQBR6iSMd3_5nY",
-    authDomain: "linkcphoto.firebaseapp.com",
-    projectId: "linkcphoto",
-    storageBucket: "linkcphoto.firebasestorage.app",
-    messagingSenderId: "841541302440",
-    appId: "1:841541302440:web:a2b3dfef70a32bb345ea9d",
-    measurementId: "G-902H2EHVFF"
-};
+    <!-- Preconnect to critical origins -->
+    <link rel="preconnect" href="https://esm.sh" crossorigin>
+    <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
-// Initialize Firebase outside the component
-const app = initializeApp(firebaseConfig);
-const auth = getAuth(app);
-const db = getFirestore(app);
-const COLLECTION_NAME = 'mindnexus_notes_v1';
-const ACCESS_PASSWORD = '590123';
+    <!-- 全域錯誤攔截（純 DOM API，避免 innerHTML 造成的 XSS 風險） -->
+    <script>
+        (function setupGlobalErrorHandlers() {
+            function renderFatalError(title, detail) {
+                const root = document.getElementById('root');
+                if (!root || !document.querySelector('.loading-screen')) return;
+                root.textContent = '';
 
-// --- Portal Data ---
-const PORTAL_LINKS = [
-    { id: 'yi', title: "Zen's Portal", desc: "Yi 數位中樞首頁", url: "https://gavintux.github.io/yi/", icon: LayoutGrid, color: "bg-purple-50 hover:bg-purple-100 border-purple-200 text-purple-600" },
-    { id: 'divination', title: "Yi Divination", desc: "卜卦平台", url: "https://gavintux.github.io/yi/yi.html", icon: Sparkles, color: "bg-indigo-50 hover:bg-indigo-100 border-indigo-200 text-indigo-600" },
-    { id: 'mindmap', title: "MindMap Garden", desc: "心智圖與知識樹", url: "https://gavintux.github.io/yi/linkcmindomo.html", icon: Share2, color: "bg-emerald-50 hover:bg-emerald-100 border-emerald-200 text-emerald-600" },
-    { id: 'photo', title: "Photo Space", desc: "攝影作品集", url: "https://gavintux.github.io/yi/linkcphoto.html", icon: Image, color: "bg-blue-50 hover:bg-blue-100 border-blue-200 text-blue-600" },
-    { id: 'chart', title: "Chart Hub", desc: "知識圖表庫", url: "https://gavintux.github.io/yi/linkcchart.html", icon: BarChart, color: "bg-amber-50 hover:bg-amber-100 border-amber-200 text-amber-600" },
-    { id: 'garden', title: "數位花園", desc: "Zen's Digital Garden", url: "https://zendg.netlify.app/", icon: BookOpen, color: "bg-rose-50 hover:bg-rose-100 border-rose-200 text-rose-600" },
-    { id: 'fb', title: "Facebook", desc: "社群動態", url: "https://www.facebook.com/gavintux", icon: Globe, color: "bg-sky-50 hover:bg-sky-100 border-sky-200 text-sky-600" },
-];
+                const wrap = document.createElement('div');
+                wrap.style.cssText = 'display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;font-family:system-ui,sans-serif;text-align:center;padding:20px;background-color:#f8fafc;box-sizing:border-box;';
 
-// --- Helpers ---
+                const h2 = document.createElement('h2');
+                h2.style.cssText = 'font-size:1.5rem;font-weight:700;color:#1e293b;margin:0 0 0.75rem 0;';
+                h2.textContent = title;
 
-// 解析 Frontmatter (YAML-like properties at top of file)
-const parseFrontmatter = (content) => {
-    if (!content) return { properties: {}, contentBody: '' };
-    const match = content.match(/^---\n([\s\S]*?)\n---\n/);
-    if (!match) return { properties: {}, contentBody: content };
-    
-    const frontmatterRaw = match[1];
-    const contentBody = content.slice(match[0].length);
-    const properties = {};
-    
-    frontmatterRaw.split('\n').forEach(line => {
-        const colonIndex = line.indexOf(':');
-        if (colonIndex !== -1) {
-            const key = line.slice(0, colonIndex).trim();
-            let value = line.slice(colonIndex + 1).trim();
-            // Handle lists like [a, b]
-            if (value.startsWith('[') && value.endsWith(']')) {
-                value = value.slice(1, -1).split(',').map(v => v.trim()).filter(v => v);
+                const box = document.createElement('div');
+                box.style.cssText = 'background:#ffffff;border:1px solid #e2e8f0;border-radius:0.75rem;padding:1rem;max-width:600px;width:100%;text-align:left;overflow-x:auto;box-sizing:border-box;';
+
+                const code = document.createElement('code');
+                code.style.cssText = 'color:#ef4444;font-size:0.875rem;word-break:break-word;';
+                code.textContent = String(detail || '未知錯誤');
+                box.appendChild(code);
+
+                wrap.appendChild(h2);
+                wrap.appendChild(box);
+                root.appendChild(wrap);
             }
-            properties[key] = value;
-        }
-    });
-    return { properties, contentBody };
-};
 
-// 建構 Frontmatter 字串
-const stringifyFrontmatter = (props) => {
-    if (Object.keys(props).length === 0) return '';
-    let output = '---\n';
-    for (const [key, value] of Object.entries(props)) {
-        if (Array.isArray(value)) {
-            output += `${key}: [${value.join(', ')}]\n`;
-        } else {
-            output += `${key}: ${value}\n`;
-        }
-    }
-    output += '---\n';
-    return output;
-};
+            window.addEventListener('error', (e) => renderFatalError('網頁載入發生錯誤', e.message));
+            window.addEventListener('unhandledrejection', (e) => renderFatalError('模組下載失敗', e.reason?.message || e.reason));
+        })();
+    </script>
 
-// 布林搜尋邏輯
-const booleanMatch = (text, query) => {
-    if (!query) return true;
-    if (!text) return false;
-    const lowerText = text.toLowerCase();
-    
-    // 支援 OR (|), AND (space or +), NOT (-)
-    // 簡單解析器：先切分 OR
-    const orGroups = query.split(/\s*\|\s*|\s+OR\s+/i);
-    
-    // 只要有一個 OR 群組符合，就回傳 true
-    return orGroups.some(group => {
-        // 在每個 OR 群組內，處理 AND 和 NOT
-        const terms = group.trim().split(/\s+/);
-        return terms.every(term => {
-            if (term.startsWith('-') || term.startsWith('!')) {
-                const cleanTerm = term.slice(1).toLowerCase();
-                return !lowerText.includes(cleanTerm);
+    <script>
+        // =============================================================================
+        // 系統設定（已移除明文密碼，改用 Firebase Authentication Email/Password 驗證）
+        // =============================================================================
+        const SITE_CONFIG = {
+            firebase: {
+                apiKey: "AIzaSyDwXsplXePeD1wU1GG4BwQBR6iSMd3_5nY",
+                authDomain: "linkcphoto.firebaseapp.com",
+                projectId: "linkcphoto",
+                storageBucket: "linkcphoto.firebasestorage.app",
+                messagingSenderId: "841541302440",
+                appId: "1:841541302440:web:a2b3dfef70a32bb345ea9d",
+                measurementId: "G-902H2EHVFF"
+            },
+            system: {
+                collectionName: 'mindnexus_notes_v1',
+                // 選填：管理員 Email 白名單（空陣列表示任何非匿名登入帳號，最終由 Firestore Rules 把關）
+                adminEmails: [],
+                // sessionStorage 快取有效期（分鐘）：分頁關閉即清除保護隱私，期間重整 0 次 Firestore Read
+                cacheTTLMinutes: 10,
+                maxFetchLimit: 300
             }
-            if (term.toUpperCase() === 'AND') return true; // 忽略單獨的 AND 關鍵字，預設空格即 AND
-            return lowerText.includes(term.toLowerCase());
-        });
-    });
-};
+        };
+    </script>
 
-// --- Sub Components ---
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
 
-const AdminModal = ({ onLogin, onClose }) => {
-    const [input, setInput] = useState('');
-    const handleSubmit = (e) => {
-        e.preventDefault();
-        if(input === ACCESS_PASSWORD) {
-            onLogin();
-            onClose();
-        } else {
-            alert('密碼錯誤');
-            setInput('');
-        }
-    };
-    return (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-in fade-in duration-200">
-            <div className="bg-white rounded-2xl shadow-2xl p-6 w-full max-w-sm">
-                <div className="text-center mb-6">
-                    <div className="mx-auto bg-slate-100 w-12 h-12 rounded-full flex items-center justify-center mb-3 text-slate-600">
-                        <Lock size={24}/>
-                    </div>
-                    <h3 className="text-lg font-bold text-slate-800">管理員驗證</h3>
-                </div>
-                <form onSubmit={handleSubmit} className="space-y-4">
-                    <input 
-                        type="password" 
-                        autoFocus 
-                        placeholder="請輸入通行碼" 
-                        className="w-full text-center text-lg tracking-widest border border-slate-300 rounded-xl p-3 focus:ring-2 focus:ring-blue-500 outline-none" 
-                        value={input} 
-                        onChange={e => setInput(e.target.value)} 
-                    />
-                    <div className="flex gap-2">
-                        <button type="button" onClick={onClose} className="flex-1 py-2.5 text-slate-500 hover:bg-slate-100 rounded-xl font-medium transition-colors">取消</button>
-                        <button type="submit" className="flex-1 py-2.5 bg-blue-600 text-white rounded-xl font-bold hover:bg-blue-700 shadow-lg shadow-blue-200 transition-colors">解鎖</button>
-                    </div>
-                </form>
-            </div>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+
+    <style>
+        body { margin: 0; font-family: 'Inter', 'Noto Sans TC', system-ui, sans-serif; background-color: #f8fafc; color: #1e293b; -webkit-font-smoothing: antialiased; }
+        .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+        .animate-fade-in { animation: fadeIn 0.25s ease-out; }
+    </style>
+</head>
+<body>
+    <div id="root">
+        <div class="loading-screen flex flex-col items-center justify-center h-screen gap-4">
+            <div class="w-10 h-10 border-4 border-blue-200 border-t-blue-600 rounded-full animate-spin"></div>
+            <span class="text-sm text-slate-500 font-medium tracking-widest">LOADING MINDNEXUS...</span>
         </div>
-    );
-};
+    </div>
 
-const MarkdownViewer = ({ content, onLinkClick }) => {
-    const { contentBody } = parseFrontmatter(content || '');
-    
-    const renderInline = (text) => {
-        const parts = text.split(/(\[\[.*?\]\])/g);
-        return parts.map((part, i) => {
-            if (part.startsWith('[[') && part.endsWith(']]')) {
-                const title = part.slice(2, -2);
-                return (
-                    <span 
-                        key={i} 
-                        onClick={() => onLinkClick(title)} 
-                        className="text-blue-600 underline underline-offset-2 cursor-pointer font-medium hover:text-blue-800 hover:bg-blue-50 transition-colors px-0.5 rounded" 
-                        title="跳轉到筆記"
-                    >
-                        {title}
-                    </span>
-                );
+    <!-- 原生 ES Module + htm（免除 Babel Standalone 下載與執行期轉譯） -->
+    <script type="module">
+        import React, { useState, useEffect, useMemo, useCallback, useRef } from 'https://esm.sh/react@18.2.0';
+        import { createRoot } from 'https://esm.sh/react-dom@18.2.0/client';
+        import htm from 'https://esm.sh/htm@3.1.1';
+        import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js';
+        import {
+            getAuth,
+            signInWithEmailAndPassword,
+            signOut,
+            onAuthStateChanged
+        } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js';
+        import {
+            getFirestore,
+            collection,
+            addDoc,
+            updateDoc,
+            deleteDoc,
+            doc,
+            getDocs,
+            query,
+            orderBy,
+            limit,
+            serverTimestamp
+        } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js';
+        import {
+            LayoutGrid, Share2, Image, BarChart, BookOpen, Globe,
+            Plus, Search, FileText, CheckSquare, Save, Trash2,
+            Menu, X, ExternalLink, Lock, LogOut, RefreshCw,
+            Calendar as CalendarIcon, Sparkles, Tag,
+            Bold, Italic, List, Check, ChevronDown, ChevronRight,
+            ChevronLeft, Edit3, ShieldCheck
+        } from 'https://esm.sh/lucide-react@0.294.0?deps=react@18.2.0';
+
+        const html = htm.bind(React.createElement);
+
+        // =============================================================================
+        // FIREBASE INITIALIZATION
+        // =============================================================================
+        const app = initializeApp(SITE_CONFIG.firebase);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+        const COLLECTION_NAME = SITE_CONFIG.system.collectionName;
+
+        // =============================================================================
+        // PORTAL DATA
+        // =============================================================================
+        const PORTAL_LINKS = [
+            { id: 'yi', title: "Zen's Portal", desc: 'Yi 數位中樞首頁', url: 'https://gavintux.github.io/yi/', icon: LayoutGrid, badgeClass: 'bg-purple-50 text-purple-600 group-hover:bg-purple-100', borderClass: 'border-purple-200' },
+            { id: 'divination', title: 'Yi Divination', desc: '卜卦平台', url: 'https://gavintux.github.io/yi/yi.html', icon: Sparkles, badgeClass: 'bg-indigo-50 text-indigo-600 group-hover:bg-indigo-100', borderClass: 'border-indigo-200' },
+            { id: 'mindmap', title: 'MindMap Garden', desc: '心智圖與知識樹', url: 'https://gavintux.github.io/yi/linkcmindomo.html', icon: Share2, badgeClass: 'bg-emerald-50 text-emerald-600 group-hover:bg-emerald-100', borderClass: 'border-emerald-200' },
+            { id: 'photo', title: 'Photo Space', desc: '攝影作品集', url: 'https://gavintux.github.io/yi/linkcphoto.html', icon: Image, badgeClass: 'bg-blue-50 text-blue-600 group-hover:bg-blue-100', borderClass: 'border-blue-200' },
+            { id: 'chart', title: 'Chart Hub', desc: '知識圖表庫', url: 'https://gavintux.github.io/yi/linkcchart.html', icon: BarChart, badgeClass: 'bg-amber-50 text-amber-600 group-hover:bg-amber-100', borderClass: 'border-amber-200' },
+            { id: 'garden', title: '數位花園', desc: "Zen's Digital Garden", url: 'https://zendg.netlify.app/', icon: BookOpen, badgeClass: 'bg-rose-50 text-rose-600 group-hover:bg-rose-100', borderClass: 'border-rose-200' },
+            { id: 'fb', title: 'Facebook', desc: '社群動態', url: 'https://www.facebook.com/gavintux', icon: Globe, badgeClass: 'bg-sky-50 text-sky-600 group-hover:bg-sky-100', borderClass: 'border-sky-200' }
+        ];
+
+        // =============================================================================
+        // HELPERS & PRIVACY-SAFE SESSION CACHE
+        // =============================================================================
+        const getLocalDateString = (d = new Date()) => {
+            const y = d.getFullYear();
+            const m = String(d.getMonth() + 1).padStart(2, '0');
+            const day = String(d.getDate()).padStart(2, '0');
+            return `${y}-${m}-${day}`;
+        };
+
+        const toMillis = (ts) => {
+            if (!ts) return 0;
+            if (typeof ts === 'number') return ts;
+            if (typeof ts.toMillis === 'function') return ts.toMillis();
+            if (typeof ts.seconds === 'number') return ts.seconds * 1000;
+            const parsed = Date.parse(ts);
+            return isNaN(parsed) ? 0 : parsed;
+        };
+
+        const normalizeNote = (raw) => ({
+            id: String(raw.id || ''),
+            title: typeof raw.title === 'string' ? raw.title : '未命名筆記',
+            content: typeof raw.content === 'string' ? raw.content : '',
+            createdAtMs: toMillis(raw.createdAtMs || raw.createdAt),
+            updatedAtMs: toMillis(raw.updatedAtMs || raw.updatedAt)
+        });
+
+        const CACHE_KEY = `mindnexus_session_cache_v2_${COLLECTION_NAME}`;
+        const CACHE_TTL_MS = Math.max(1, SITE_CONFIG.system.cacheTTLMinutes || 10) * 60 * 1000;
+
+        const readSessionCache = (uid) => {
+            if (!uid) return null;
+            try {
+                const raw = sessionStorage.getItem(CACHE_KEY);
+                if (!raw) return null;
+                const parsed = JSON.parse(raw);
+                if (!parsed || parsed.uid !== uid || !Array.isArray(parsed.notes)) return null;
+                return {
+                    isFresh: (Date.now() - parsed.fetchedAt) < CACHE_TTL_MS,
+                    notes: parsed.notes.map(normalizeNote)
+                };
+            } catch {
+                return null;
             }
-            const boldParts = part.split(/(\*\*.*?\*\*)/g);
-            return boldParts.map((bp, j) => {
-                if (bp.startsWith('**') && bp.endsWith('**')) return <strong key={`${i}-${j}`} className="text-slate-900">{bp.slice(2, -2)}</strong>;
-                return bp;
-            });
-        });
-    };
+        };
 
-    const renderLine = (line, idx) => {
-        const taskMatch = line.match(/^(- \[( |x)\])(.*)/);
-        if (taskMatch) {
-            const isChecked = taskMatch[2] === 'x';
-            return (
-                <div key={idx} className="flex items-start my-1.5 group pl-1">
-                    <div className={`mt-1 mr-3 h-4 w-4 rounded border flex items-center justify-center transition-colors ${isChecked ? 'bg-blue-500 border-blue-500 text-white' : 'border-slate-300 bg-white'}`}>
-                        {isChecked && <Check size={12} strokeWidth={4} />}
-                    </div>
-                    <span className={`flex-1 ${isChecked ? 'line-through text-slate-400' : 'text-slate-700'}`}>{renderInline(taskMatch[3])}</span>
-                </div>
-            );
-        }
-        if (line.startsWith('# ')) return <h1 key={idx} className="text-2xl font-bold mb-3 pb-2 border-b border-slate-200 text-slate-800 mt-6">{renderInline(line.slice(2))}</h1>;
-        if (line.startsWith('## ')) return <h2 key={idx} className="text-xl font-bold mb-2 text-slate-700 mt-5">{renderInline(line.slice(3))}</h2>;
-        if (line.startsWith('### ')) return <h3 key={idx} className="text-lg font-bold mb-1 text-slate-600 mt-4">{renderInline(line.slice(4))}</h3>;
-        if (line.trim().startsWith('- ')) return <li key={idx} className="ml-5 text-slate-700 list-disc marker:text-slate-400 pl-1">{renderInline(line.replace('- ', ''))}</li>;
-        if (line.trim() === '') return <div key={idx} className="h-4"></div>;
-        return <p key={idx} className="text-slate-700 mb-2 leading-relaxed whitespace-pre-wrap">{renderInline(line)}</p>;
-    };
-
-    return <div className="markdown-preview p-4">{contentBody.split('\n').map((line, idx) => renderLine(line, idx))}</div>;
-};
-
-// Month Calendar View
-const CalendarView = ({ notes, onSelectDate }) => {
-    const [currentDate, setCurrentDate] = useState(new Date());
-    
-    const year = currentDate.getFullYear();
-    const month = currentDate.getMonth();
-    const daysInMonth = new Date(year, month + 1, 0).getDate();
-    const firstDay = new Date(year, month, 1).getDay(); // 0 = Sunday
-
-    const handlePrevMonth = () => setCurrentDate(new Date(year, month - 1, 1));
-    const handleNextMonth = () => setCurrentDate(new Date(year, month + 1, 1));
-
-    const days = [];
-    for (let i = 0; i < firstDay; i++) days.push(null);
-    for (let i = 1; i <= daysInMonth; i++) days.push(new Date(year, month, i));
-
-    const getNotesForDay = (date) => {
-        if (!date) return [];
-        // Local timezone fix for date comparison
-        const year = date.getFullYear();
-        const month = String(date.getMonth() + 1).padStart(2, '0');
-        const day = String(date.getDate()).padStart(2, '0');
-        const dateStr = `${year}-${month}-${day}`;
-
-        return notes.filter(n => {
-            const props = parseFrontmatter(n.content).properties;
-            if (props.date === dateStr) return true;
-            
-            if (!props.date && n.createdAt) {
-                const created = n.createdAt.toDate ? n.createdAt.toDate() : new Date(n.createdAt);
-                const cYear = created.getFullYear();
-                const cMonth = String(created.getMonth() + 1).padStart(2, '0');
-                const cDay = String(created.getDate()).padStart(2, '0');
-                return `${cYear}-${cMonth}-${cDay}` === dateStr;
+        const writeSessionCache = (uid, notes) => {
+            if (!uid) return;
+            try {
+                sessionStorage.setItem(CACHE_KEY, JSON.stringify({
+                    uid,
+                    fetchedAt: Date.now(),
+                    notes
+                }));
+            } catch (e) {
+                console.warn('無法寫入暫存快取：', e);
             }
-            return false;
-        });
-    };
+        };
 
-    return (
-        <div className="p-6 max-w-4xl mx-auto animate-in fade-in duration-300">
-            <div className="flex justify-between items-center mb-6 bg-white p-4 rounded-2xl shadow-sm border border-slate-100">
-                <h2 className="text-2xl font-bold text-slate-800 flex items-center gap-2">
-                    <div className="bg-blue-100 p-2 rounded-lg text-blue-600"><CalendarIcon size={24}/></div>
-                    {year}年 {month + 1}月
-                </h2>
-                <div className="flex gap-2">
-                    <button onClick={handlePrevMonth} className="p-2 hover:bg-slate-100 rounded-xl border border-slate-200 transition-colors"><ArrowLeft size={20} className="rotate-180" /></button>
-                    <button onClick={() => setCurrentDate(new Date())} className="px-4 py-2 hover:bg-slate-100 rounded-xl border border-slate-200 text-sm font-medium transition-colors">今天</button>
-                    <button onClick={handleNextMonth} className="p-2 hover:bg-slate-100 rounded-xl border border-slate-200 transition-colors"><ChevronRight size={20} /></button>
-                </div>
-            </div>
-            
-            <div className="grid grid-cols-7 gap-2 mb-2 text-center font-bold text-slate-400 text-sm uppercase tracking-wider">
-                <div>日</div><div>一</div><div>二</div><div>三</div><div>四</div><div>五</div><div>六</div>
-            </div>
-            <div className="grid grid-cols-7 gap-2">
-                {days.map((date, idx) => {
-                    if (!date) return <div key={idx} className="h-32 bg-slate-50/50 rounded-xl border border-transparent"></div>;
-                    const dayNotes = getNotesForDay(date);
-                    const isToday = new Date().toDateString() === date.toDateString();
-                    
-                    return (
-                        <div key={idx} className={`h-32 bg-white border border-slate-200 rounded-xl p-2 relative hover:shadow-md transition-all group flex flex-col ${isToday ? 'ring-2 ring-blue-500 border-blue-500' : ''}`}>
-                            <div className={`text-sm font-bold mb-2 w-7 h-7 flex items-center justify-center rounded-full ${isToday ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-700'}`}>{date.getDate()}</div>
-                            <div className="space-y-1 overflow-y-auto flex-1 custom-scrollbar">
-                                {dayNotes.map(n => (
-                                    <div 
-                                        key={n.id} 
-                                        onClick={() => onSelectDate(n.id)}
-                                        className="text-[11px] bg-blue-50 text-blue-700 px-2 py-1 rounded-md truncate cursor-pointer hover:bg-blue-100 transition-colors border border-blue-100 font-medium"
-                                        title={n.title}
-                                    >
-                                        {n.title}
-                                    </div>
-                                ))}
-                            </div>
-                        </div>
-                    );
-                })}
-            </div>
-        </div>
-    );
-};
+        const clearSessionCache = () => {
+            try { sessionStorage.removeItem(CACHE_KEY); } catch {}
+        };
 
-// --- Main App Component ---
+        const parseFrontmatter = (content) => {
+            if (!content) return { properties: {}, contentBody: '' };
+            const match = content.match(/^---\n([\s\S]*?)\n---\n?/);
+            if (!match) return { properties: {}, contentBody: content };
 
-export default function App() {
-    const [notes, setNotes] = useState([]);
-    const [activeNoteId, setActiveNoteId] = useState(null);
-    const [searchQuery, setSearchQuery] = useState('');
-    const [viewMode, setViewMode] = useState('portal'); // 'portal', 'view', 'edit', 'tasks', 'calendar'
-    const [isSidebarOpen, setIsSidebarOpen] = useState(true);
-    const [isAdmin, setIsAdmin] = useState(() => {
-        try {
-            return localStorage.getItem('linkc_admin_auth') === 'true';
-        } catch {
-            return false;
-        }
-    });
-    const [showLogin, setShowLogin] = useState(false);
-    const [loading, setLoading] = useState(true);
-    const [user, setUser] = useState(null);
-    
-    // Editor States
-    const [editContent, setEditContent] = useState('');
-    const [editTitle, setEditTitle] = useState('');
-    const [showProperties, setShowProperties] = useState(true);
-    const [properties, setProperties] = useState({});
+            const frontmatterRaw = match[1];
+            const contentBody = content.slice(match[0].length);
+            const properties = {};
 
-    // Auth & Sync
-    useEffect(() => {
-        const initAuth = async () => { try { await signInAnonymously(auth); } catch (err) { console.error(err); } };
-        initAuth();
-        const unsubscribe = onAuthStateChanged(auth, setUser);
-        return () => unsubscribe();
-    }, []);
-
-    useEffect(() => {
-        if (!user) return;
-        const q = query(collection(db, COLLECTION_NAME), orderBy('updatedAt', 'desc'));
-        const unsubscribe = onSnapshot(q, (snapshot) => {
-            const fetchedNotes = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
-            setNotes(fetchedNotes);
-            setLoading(false);
-        }, (error) => {
-            console.error("Firestore Error", error);
-            setLoading(false);
-        });
-        return () => unsubscribe();
-    }, [user]);
-
-    // Computed
-    const activeNote = useMemo(() => notes.find(n => n.id === activeNoteId), [notes, activeNoteId]);
-    
-    const filteredNotes = useMemo(() => {
-        if (!searchQuery) return notes;
-        return notes.filter(n => 
-            booleanMatch(n.title, searchQuery) || booleanMatch(n.content, searchQuery)
-        );
-    }, [notes, searchQuery]);
-
-    const allTasks = useMemo(() => {
-        let tasks = [];
-        notes.forEach(note => {
-            const lines = note.content.split('\n');
-            lines.forEach((line, index) => {
-                if (line.trim().startsWith('- [ ]') || line.trim().startsWith('- [x]')) {
-                    tasks.push({
-                        noteId: note.id,
-                        noteTitle: note.title,
-                        text: line.replace(/- \[[ x]\] /, ''),
-                        completed: line.trim().startsWith('- [x]'),
-                        lineIndex: index
-                    });
+            frontmatterRaw.split('\n').forEach(line => {
+                const colonIndex = line.indexOf(':');
+                if (colonIndex !== -1) {
+                    const key = line.slice(0, colonIndex).trim();
+                    let value = line.slice(colonIndex + 1).trim();
+                    if (value.startsWith('[') && value.endsWith(']')) {
+                        value = value.slice(1, -1).split(',').map(v => v.trim()).filter(Boolean);
+                    }
+                    properties[key] = value;
                 }
             });
-        });
-        return tasks;
-    }, [notes]);
-
-    // Set editor state when opening a note
-    useEffect(() => {
-        if (activeNote && viewMode === 'edit') {
-            setEditTitle(activeNote.title);
-            const { properties } = parseFrontmatter(activeNote.content);
-            setProperties(properties);
-            setEditContent(activeNote.content);
-        }
-    }, [activeNote, viewMode]);
-
-    // Handlers
-    const handleLogin = () => { setIsAdmin(true); localStorage.setItem('linkc_admin_auth', 'true'); };
-    const handleLogout = () => { setIsAdmin(false); localStorage.removeItem('linkc_admin_auth'); alert('已切換為訪客模式'); };
-
-    const handleNoteClick = (id) => { setActiveNoteId(id); setViewMode('view'); if (window.innerWidth < 768) setIsSidebarOpen(false); };
-    
-    const handleCreateNote = async () => {
-        if (!isAdmin) { setShowLogin(true); return; }
-        const todayStr = new Date().toISOString().split('T')[0];
-        const newNote = { 
-            title: '未命名筆記', 
-            content: `---\ndate: ${todayStr}\ntags: []\n---\n\n# 新筆記\n`, 
-            updatedAt: serverTimestamp(),
-            createdAt: serverTimestamp()
+            return { properties, contentBody };
         };
-        try {
-            const docRef = await addDoc(collection(db, COLLECTION_NAME), newNote);
-            setActiveNoteId(docRef.id);
-            setViewMode('edit');
-        } catch (err) {
-            console.error("Create note failed", err);
-            alert("Create failed: " + err.message);
-        }
-    };
 
-    const saveNote = async () => {
-        if(!isAdmin || !activeNoteId) return;
-        try {
-            const noteRef = doc(db, COLLECTION_NAME, activeNoteId);
-            await updateDoc(noteRef, { 
-                title: editTitle, 
-                content: editContent, 
-                updatedAt: serverTimestamp() 
+        const stringifyFrontmatter = (props) => {
+            if (!props || Object.keys(props).length === 0) return '';
+            let output = '---\n';
+            for (const [key, value] of Object.entries(props)) {
+                if (Array.isArray(value)) {
+                    output += `${key}: [${value.filter(Boolean).join(', ')}]\n`;
+                } else {
+                    output += `${key}: ${value ?? ''}\n`;
+                }
+            }
+            output += '---\n';
+            return output;
+        };
+
+        const booleanMatch = (text, queryText) => {
+            if (!queryText) return true;
+            if (!text) return false;
+            const lowerText = text.toLowerCase();
+            const orGroups = queryText.split(/\s*\|\s*|\s+OR\s+/i);
+
+            return orGroups.some(group => {
+                const terms = group.trim().split(/\s+/).filter(Boolean);
+                if (terms.length === 0) return true;
+                return terms.every(term => {
+                    if ((term.startsWith('-') || term.startsWith('!')) && term.length > 1) {
+                        return !lowerText.includes(term.slice(1).toLowerCase());
+                    }
+                    if (term.toUpperCase() === 'AND') return true;
+                    return lowerText.includes(term.toLowerCase());
+                });
             });
-            setViewMode('view');
-        } catch (err) {
-            console.error("Save failed", err);
-            alert("Save failed");
-        }
-    };
+        };
 
-    const handlePropertyChange = (key, value) => {
-        const newProps = { ...properties, [key]: value };
-        setProperties(newProps);
-        const { contentBody } = parseFrontmatter(editContent);
-        setEditContent(stringifyFrontmatter(newProps) + contentBody);
-    };
-
-    const insertText = (text) => {
-        setEditContent(prev => prev + text);
-    };
-
-    // --- Sub-Views ---
-
-    const PortalView = () => (
-        <div className="p-8 max-w-6xl mx-auto animate-in fade-in duration-300">
-            <div className="mb-12 text-center">
-                <h1 className="text-4xl font-bold text-slate-800 mb-3 tracking-tight">MindNexus <span className="text-blue-600 font-light">Hub</span></h1>
-                <p className="text-slate-500">連結思維與知識的數位中樞</p>
-            </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {PORTAL_LINKS.map(link => (
-                    <a key={link.id} href={link.url} target="_blank" rel="noopener noreferrer" className={`bg-white p-6 rounded-2xl border-2 shadow-sm flex flex-col items-center text-center gap-4 group hover:border-transparent hover:shadow-lg transition-all duration-300 transform hover:-translate-y-1 ${link.color.replace('bg-', 'hover:border-').split(' ')[2]}`}>
-                        <div className={`p-4 rounded-full transition-transform duration-300 group-hover:scale-110 ${link.color.split(' ').slice(0, 2).join(' ')}`}><link.icon size={32} /></div>
-                        <div><h3 className="font-bold text-lg text-slate-800 group-hover:text-blue-700 transition-colors">{link.title}</h3><p className="text-sm text-slate-400 mt-1">{link.desc}</p></div>
-                    </a>
-                ))}
-            </div>
-            <div className="mt-12 bg-white rounded-2xl p-6 border border-slate-200 shadow-sm">
-                <h3 className="text-lg font-bold text-slate-700 mb-4 flex items-center gap-2"><CheckSquare className="text-blue-500"/> 近期任務概覽</h3>
-                <div className="space-y-2">
-                    {allTasks.filter(t => !t.completed).slice(0, 3).map((task, i) => (
-                        <div key={i} className="flex items-center gap-3 p-3 hover:bg-slate-50 rounded-lg cursor-pointer transition-colors" onClick={() => handleNoteClick(task.noteId)}>
-                            <div className="w-2 h-2 rounded-full bg-blue-500"></div><span className="text-slate-700 flex-1 truncate">{task.text}</span><span className="text-xs text-slate-400 bg-slate-100 px-2 py-1 rounded">{task.noteTitle}</span>
-                        </div>
-                    ))}
-                    {allTasks.filter(t => !t.completed).length === 0 && <p className="text-slate-400 text-sm italic py-2">目前沒有待辦事項</p>}
+        // =============================================================================
+        // SUB COMPONENTS
+        // =============================================================================
+        const Toast = ({ message }) => {
+            if (!message) return null;
+            return html`
+                <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[70] bg-slate-900/90 text-white text-xs sm:text-sm px-5 py-2.5 rounded-full shadow-xl backdrop-blur-md animate-fade-in pointer-events-none">
+                    ${message}
                 </div>
-            </div>
-        </div>
-    );
+            `;
+        };
 
-    const TaskDashboard = () => (
-        <div className="p-8 max-w-4xl mx-auto animate-in fade-in duration-300">
-            <h1 className="text-3xl font-bold text-slate-800 mb-8 flex items-center"><CheckSquare className="mr-3 text-blue-600" size={32} /> 任務中心</h1>
-            <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-                <div className="bg-slate-50 px-6 py-4 border-b border-slate-100"><h2 className="font-bold text-slate-700">待辦事項</h2></div>
-                <div className="divide-y divide-slate-100">
-                    {allTasks.filter(t => !t.completed).map((task, i) => (
-                        <div key={i} className="flex items-start p-4 hover:bg-blue-50/50 transition-colors group">
-                            <input 
-                                type="checkbox" 
-                                disabled={!isAdmin} 
-                                className="mt-1 mr-4 cursor-pointer w-5 h-5 rounded border-slate-300 text-blue-600 focus:ring-blue-500" 
-                                onChange={() => { 
-                                    if(!isAdmin) return; 
-                                    const note = notes.find(n => n.id === task.noteId); 
-                                    const lines = note.content.split('\n'); 
-                                    lines[task.lineIndex] = lines[task.lineIndex].replace('[ ]', '[x]'); 
-                                    updateDoc(doc(db, COLLECTION_NAME, task.noteId), { content: lines.join('\n'), updatedAt: serverTimestamp() }); 
-                                }} 
+        const AdminModal = ({ onSuccess, onClose }) => {
+            const [email, setEmail] = useState('');
+            const [password, setPassword] = useState('');
+            const [errorMsg, setErrorMsg] = useState('');
+            const [submitting, setSubmitting] = useState(false);
+
+            const handleSubmit = async (e) => {
+                e.preventDefault();
+                const trimmedEmail = email.trim();
+                const allowed = SITE_CONFIG.system.adminEmails || [];
+                if (allowed.length > 0 && !allowed.map(x => x.toLowerCase()).includes(trimmedEmail.toLowerCase())) {
+                    setErrorMsg('此帳號不在允許的管理員名單內。');
+                    return;
+                }
+
+                setSubmitting(true);
+                setErrorMsg('');
+                try {
+                    await signInWithEmailAndPassword(auth, trimmedEmail, password);
+                    localStorage.removeItem('linkc_admin_auth');
+                    onSuccess();
+                    onClose();
+                } catch (err) {
+                    const code = err?.code || '';
+                    if (code === 'auth/invalid-credential' || code === 'auth/wrong-password' || code === 'auth/user-not-found') {
+                        setErrorMsg('Email 或密碼錯誤。');
+                    } else if (code === 'auth/too-many-requests') {
+                        setErrorMsg('嘗試次數過多，請稍後再試。');
+                    } else if (code === 'auth/operation-not-allowed') {
+                        setErrorMsg('尚未在 Firebase Console 啟用「電子郵件/密碼」登入方式。');
+                    } else {
+                        setErrorMsg(`登入失敗：${err.message || code}`);
+                    }
+                    setPassword('');
+                } finally {
+                    setSubmitting(false);
+                }
+            };
+
+            return html`
+                <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-fade-in" onClick=${onClose}>
+                    <div className="bg-white rounded-2xl shadow-2xl p-6 w-full max-w-sm" onClick=${e => e.stopPropagation()}>
+                        <div className="text-center mb-6">
+                            <div className="mx-auto bg-blue-50 w-12 h-12 rounded-full flex items-center justify-center mb-3 text-blue-600">
+                                <${Lock} size=${24} />
+                            </div>
+                            <h3 className="text-lg font-bold text-slate-800">管理員登入</h3>
+                            <p className="text-xs text-slate-400 mt-1">使用 Firebase Authentication 存取私人筆記</p>
+                        </div>
+
+                        ${errorMsg && html`
+                            <div className="mb-4 p-3 rounded-xl bg-red-50 border border-red-200 text-red-600 text-xs font-medium">${errorMsg}</div>
+                        `}
+
+                        <form onSubmit=${handleSubmit} className="space-y-3">
+                            <input
+                                type="email"
+                                autoComplete="username"
+                                autoFocus
+                                required
+                                placeholder="管理員 Email"
+                                className="w-full text-sm border border-slate-300 rounded-xl p-3 focus:ring-2 focus:ring-blue-500 outline-none"
+                                value=${email}
+                                onChange=${e => setEmail(e.target.value)}
+                                disabled=${submitting}
                             />
-                            <div className="flex-1"><div className="text-slate-800 font-medium">{task.text}</div><div className="text-xs text-blue-500 cursor-pointer hover:underline mt-1 flex items-center gap-1" onClick={() => handleNoteClick(task.noteId)}><FileText size={10}/> 來自: {task.noteTitle}</div></div>
+                            <input
+                                type="password"
+                                autoComplete="current-password"
+                                required
+                                placeholder="密碼"
+                                className="w-full text-sm border border-slate-300 rounded-xl p-3 focus:ring-2 focus:ring-blue-500 outline-none"
+                                value=${password}
+                                onChange=${e => setPassword(e.target.value)}
+                                disabled=${submitting}
+                            />
+                            <div className="flex gap-2 pt-2">
+                                <button type="button" onClick=${onClose} disabled=${submitting} className="flex-1 py-2.5 text-slate-500 hover:bg-slate-100 rounded-xl font-medium transition-colors">取消</button>
+                                <button type="submit" disabled=${submitting} className="flex-1 py-2.5 bg-blue-600 text-white rounded-xl font-bold hover:bg-blue-700 shadow-lg shadow-blue-200 transition-colors disabled:opacity-50">
+                                    ${submitting ? '驗證中...' : '登入'}
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            `;
+        };
+
+        const MarkdownViewer = ({ content, onLinkClick }) => {
+            const { contentBody } = parseFrontmatter(content || '');
+
+            const renderInline = (text) => {
+                const parts = text.split(/(\[\[.*?\]\])/g);
+                return parts.map((part, i) => {
+                    if (part.startsWith('[[') && part.endsWith(']]')) {
+                        const title = part.slice(2, -2);
+                        return html`
+                            <span
+                                key=${i}
+                                onClick=${() => onLinkClick(title)}
+                                className="text-blue-600 underline underline-offset-2 cursor-pointer font-medium hover:text-blue-800 hover:bg-blue-50 transition-colors px-0.5 rounded"
+                                title="跳轉到筆記"
+                            >
+                                ${title}
+                            </span>
+                        `;
+                    }
+                    const boldParts = part.split(/(\*\*.*?\*\*)/g);
+                    return boldParts.map((bp, j) => {
+                        if (bp.startsWith('**') && bp.endsWith('**') && bp.length > 4) {
+                            return html`<strong key=${`${i}-${j}`} className="text-slate-900">${bp.slice(2, -2)}</strong>`;
+                        }
+                        return bp;
+                    });
+                });
+            };
+
+            const renderLine = (line, idx) => {
+                const taskMatch = line.match(/^(- \[( |x)\])(.*)/);
+                if (taskMatch) {
+                    const isChecked = taskMatch[2] === 'x';
+                    return html`
+                        <div key=${idx} className="flex items-start my-1.5 group pl-1">
+                            <div className=${`mt-1 mr-3 h-4 w-4 rounded border flex items-center justify-center transition-colors ${isChecked ? 'bg-blue-500 border-blue-500 text-white' : 'border-slate-300 bg-white'}`}>
+                                ${isChecked && html`<${Check} size=${12} strokeWidth=${4} />`}
+                            </div>
+                            <span className=${`flex-1 ${isChecked ? 'line-through text-slate-400' : 'text-slate-700'}`}>${renderInline(taskMatch[3])}</span>
                         </div>
-                    ))}
-                    {allTasks.filter(t => !t.completed).length === 0 && <div className="p-8 text-center text-slate-400">太棒了！所有任務都完成了 🎉</div>}
+                    `;
+                }
+                if (line.startsWith('# ')) return html`<h1 key=${idx} className="text-2xl font-bold mb-3 pb-2 border-b border-slate-200 text-slate-800 mt-6">${renderInline(line.slice(2))}</h1>`;
+                if (line.startsWith('## ')) return html`<h2 key=${idx} className="text-xl font-bold mb-2 text-slate-700 mt-5">${renderInline(line.slice(3))}</h2>`;
+                if (line.startsWith('### ')) return html`<h3 key=${idx} className="text-lg font-bold mb-1 text-slate-600 mt-4">${renderInline(line.slice(4))}</h3>`;
+                if (line.trim().startsWith('- ')) return html`<li key=${idx} className="ml-5 text-slate-700 list-disc marker:text-slate-400 pl-1">${renderInline(line.trim().slice(2))}</li>`;
+                if (line.trim() === '') return html`<div key=${idx} className="h-4"></div>`;
+                return html`<p key=${idx} className="text-slate-700 mb-2 leading-relaxed whitespace-pre-wrap">${renderInline(line)}</p>`;
+            };
+
+            return html`<div className="p-4">${contentBody.split('\n').map((line, idx) => renderLine(line, idx))}</div>`;
+        };
+
+        // CalendarView（改用 O(1) Map 索引，避免 31*N 重複解析 frontmatter）
+        const CalendarView = ({ notes, onSelectNote }) => {
+            const [currentDate, setCurrentDate] = useState(() => new Date());
+            const todayStr = useMemo(() => getLocalDateString(), []);
+
+            const notesByDate = useMemo(() => {
+                const map = new Map();
+                notes.forEach(n => {
+                    const props = parseFrontmatter(n.content).properties;
+                    let dateStr = typeof props.date === 'string' ? props.date.slice(0, 10) : '';
+                    if (!dateStr && n.createdAtMs) {
+                        dateStr = getLocalDateString(new Date(n.createdAtMs));
+                    }
+                    if (dateStr) {
+                        if (!map.has(dateStr)) map.set(dateStr, []);
+                        map.get(dateStr).push(n);
+                    }
+                });
+                return map;
+            }, [notes]);
+
+            const year = currentDate.getFullYear();
+            const month = currentDate.getMonth();
+            const daysInMonth = new Date(year, month + 1, 0).getDate();
+            const firstDay = new Date(year, month, 1).getDay();
+
+            const days = [];
+            for (let i = 0; i < firstDay; i++) days.push(null);
+            for (let i = 1; i <= daysInMonth; i++) days.push(i);
+
+            const monthPrefix = `${year}-${String(month + 1).padStart(2, '0')}-`;
+
+            return html`
+                <div className="p-6 max-w-4xl mx-auto animate-fade-in">
+                    <div className="flex justify-between items-center mb-6 bg-white p-4 rounded-2xl shadow-sm border border-slate-100">
+                        <h2 className="text-2xl font-bold text-slate-800 flex items-center gap-2">
+                            <div className="bg-blue-100 p-2 rounded-lg text-blue-600"><${CalendarIcon} size=${24} /></div>
+                            ${year}年 ${month + 1}月
+                        </h2>
+                        <div className="flex gap-2">
+                            <button type="button" onClick=${() => setCurrentDate(new Date(year, month - 1, 1))} className="p-2 hover:bg-slate-100 rounded-xl border border-slate-200 transition-colors" aria-label="上個月"><${ChevronLeft} size=${20} /></button>
+                            <button type="button" onClick=${() => setCurrentDate(new Date())} className="px-4 py-2 hover:bg-slate-100 rounded-xl border border-slate-200 text-sm font-medium transition-colors">今天</button>
+                            <button type="button" onClick=${() => setCurrentDate(new Date(year, month + 1, 1))} className="p-2 hover:bg-slate-100 rounded-xl border border-slate-200 transition-colors" aria-label="下個月"><${ChevronRight} size=${20} /></button>
+                        </div>
+                    </div>
+
+                    <div className="grid grid-cols-7 gap-2 mb-2 text-center font-bold text-slate-400 text-sm uppercase tracking-wider">
+                        <div>日</div><div>一</div><div>二</div><div>三</div><div>四</div><div>五</div><div>六</div>
+                    </div>
+                    <div className="grid grid-cols-7 gap-2">
+                        ${days.map((day, idx) => {
+                            if (!day) return html`<div key=${`empty-${idx}`} className="h-32 bg-slate-50/50 rounded-xl border border-transparent"></div>`;
+                            const dateStr = `${monthPrefix}${String(day).padStart(2, '0')}`;
+                            const dayNotes = notesByDate.get(dateStr) || [];
+                            const isToday = dateStr === todayStr;
+
+                            return html`
+                                <div key=${dateStr} className=${`h-32 bg-white border border-slate-200 rounded-xl p-2 relative hover:shadow-md transition-all flex flex-col ${isToday ? 'ring-2 ring-blue-500 border-blue-500' : ''}`}>
+                                    <div className=${`text-sm font-bold mb-2 w-7 h-7 flex items-center justify-center rounded-full ${isToday ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-700'}`}>${day}</div>
+                                    <div className="space-y-1 overflow-y-auto flex-1 custom-scrollbar">
+                                        ${dayNotes.map(n => html`
+                                            <div
+                                                key=${n.id}
+                                                onClick=${() => onSelectNote(n.id)}
+                                                className="text-[11px] bg-blue-50 text-blue-700 px-2 py-1 rounded-md truncate cursor-pointer hover:bg-blue-100 transition-colors border border-blue-100 font-medium"
+                                                title=${n.title}
+                                            >
+                                                ${n.title}
+                                            </div>
+                                        `)}
+                                    </div>
+                                </div>
+                            `;
+                        })}
+                    </div>
+                </div>
+            `;
+        };
+
+        const PrivateNotice = ({ onOpenLogin }) => html`
+            <div className="flex-1 flex items-center justify-center p-8 bg-slate-50">
+                <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-8 max-w-sm w-full text-center">
+                    <div className="mx-auto w-14 h-14 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center mb-4">
+                        <${ShieldCheck} size=${28} />
+                    </div>
+                    <h3 className="text-lg font-bold text-slate-800 mb-2">私人筆記受安全規則保護</h3>
+                    <p className="text-xs text-slate-500 mb-6 leading-relaxed">
+                        此區塊僅限管理員透過 Firebase Email/Password 驗證存取，未登入時不會讀取任何筆記資料。
+                    </p>
+                    <button type="button" onClick=${onOpenLogin} className="w-full py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold text-sm shadow-md shadow-blue-200 transition-all">
+                        管理員登入
+                    </button>
                 </div>
             </div>
-        </div>
-    );
+        `;
 
-    return (
-        <div className="flex h-screen bg-slate-50 text-slate-800 overflow-hidden font-sans">
-            {showLogin && <AdminModal onLogin={handleLogin} onClose={() => setShowLogin(false)} />}
-            <aside className={`fixed md:static inset-y-0 left-0 z-30 w-72 bg-white/95 backdrop-blur-md border-r border-slate-200 flex flex-col transform transition-transform duration-300 ${isSidebarOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0 md:w-0 md:overflow-hidden'}`}>
-                <div className="p-5 border-b border-slate-200/60 flex items-center justify-between">
-                    <div className="font-bold text-xl text-slate-800 flex items-center gap-2 cursor-pointer" onClick={() => setViewMode('portal')}>
-                        <div className="bg-blue-600 text-white p-1.5 rounded-lg"><LayoutGrid size={18}/></div>MindNexus
+        const PortalView = ({ isAdmin, allTasks, onNoteClick, onOpenLogin }) => {
+            const pendingTasks = allTasks.filter(t => !t.completed).slice(0, 5);
+            return html`
+                <div className="p-6 sm:p-8 max-w-6xl mx-auto animate-fade-in">
+                    <div className="mb-10 text-center">
+                        <h1 className="text-4xl font-bold text-slate-800 mb-3 tracking-tight">MindNexus <span className="text-blue-600 font-light">Hub</span></h1>
+                        <p className="text-slate-500">連結思維與知識的數位中樞</p>
                     </div>
-                    <button onClick={() => setIsSidebarOpen(false)} className="md:hidden text-slate-400 hover:text-slate-600"><X size={20}/></button>
-                </div>
-                <div className="p-4 space-y-2">
-                    <button onClick={handleCreateNote} className="w-full bg-slate-900 hover:bg-slate-800 text-white font-medium py-2.5 px-4 rounded-xl flex items-center justify-center transition-all shadow-lg shadow-slate-200 hover:shadow-xl hover:-translate-y-0.5 active:translate-y-0"><Plus size={18} className="mr-2" /> {isAdmin ? '新增筆記' : '登入以新增'}</button>
-                    <button onClick={() => setViewMode('portal')} className={`w-full flex items-center px-4 py-2.5 rounded-xl transition-all font-medium ${viewMode === 'portal' ? 'bg-blue-50 text-blue-600' : 'text-slate-600 hover:bg-slate-50'}`}><LayoutGrid size={18} className="mr-3"/> 傳送門 (Hub)</button>
-                    <button onClick={() => setViewMode('calendar')} className={`w-full flex items-center px-4 py-2.5 rounded-xl transition-all font-medium ${viewMode === 'calendar' ? 'bg-blue-50 text-blue-600' : 'text-slate-600 hover:bg-slate-50'}`}><CalendarIcon size={18} className="mr-3"/> 日曆檢視</button>
-                    <button onClick={() => setViewMode('tasks')} className={`w-full flex items-center px-4 py-2.5 rounded-xl transition-all font-medium ${viewMode === 'tasks' ? 'bg-blue-50 text-blue-600' : 'text-slate-600 hover:bg-slate-50'}`}><CheckSquare size={18} className="mr-3"/> 任務中心</button>
-                </div>
-                <div className="px-4 pb-2"><div className="relative group"><Search className="absolute left-3 top-2.5 text-slate-400 group-focus-within:text-blue-500 transition-colors" size={16} /><input type="text" placeholder="布林搜尋 (AND/OR/-)" className="w-full pl-9 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:bg-white transition-all" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} /></div></div>
-                <div className="flex-1 overflow-y-auto px-2 space-y-0.5 custom-scrollbar">
-                    {filteredNotes.map(note => (
-                        <div key={note.id} onClick={() => handleNoteClick(note.id)} className={`flex items-center px-4 py-3 rounded-xl cursor-pointer group transition-all ${activeNoteId === note.id && ['view','edit'].includes(viewMode) ? 'bg-white shadow-sm ring-1 ring-slate-200 text-blue-600' : 'text-slate-600 hover:bg-slate-50'}`}>
-                            <FileText size={16} className={`mr-3 transition-opacity ${activeNoteId === note.id ? 'opacity-100' : 'opacity-50 group-hover:opacity-75'}`} /><span className="truncate flex-1 font-medium text-sm">{note.title}</span>
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        ${PORTAL_LINKS.map(link => html`
+                            <a key=${link.id} href=${link.url} target="_blank" rel="noopener noreferrer" className=${`bg-white p-6 rounded-2xl border-2 ${link.borderClass} shadow-sm flex flex-col items-center text-center gap-4 group hover:shadow-lg transition-all duration-300 transform hover:-translate-y-1`}>
+                                <div className=${`p-4 rounded-full transition-transform duration-300 group-hover:scale-110 ${link.badgeClass}`}>
+                                    <${link.icon} size=${32} />
+                                </div>
+                                <div>
+                                    <h3 className="font-bold text-lg text-slate-800 group-hover:text-blue-700 transition-colors">${link.title}</h3>
+                                    <p className="text-sm text-slate-400 mt-1">${link.desc}</p>
+                                </div>
+                            </a>
+                        `)}
+                    </div>
+                    <div className="mt-10 bg-white rounded-2xl p-6 border border-slate-200 shadow-sm">
+                        <div className="flex justify-between items-center mb-4">
+                            <h3 className="text-lg font-bold text-slate-700 flex items-center gap-2"><${CheckSquare} className="text-blue-500" /> 近期任務概覽</h3>
+                            ${!isAdmin && html`
+                                <button type="button" onClick=${onOpenLogin} className="text-xs font-bold text-blue-600 hover:underline flex items-center gap-1"><${Lock} size=${12} /> 登入檢視</button>
+                            `}
                         </div>
-                    ))}
-                </div>
-                <div className="p-4 border-t border-slate-200/60">
-                    {isAdmin ? <button onClick={handleLogout} className="flex items-center justify-center w-full gap-2 text-xs font-medium text-red-500 hover:bg-red-50 py-2 rounded-lg transition-colors"><LogOut size={14}/> 管理員 (登出)</button> : <button onClick={() => setShowLogin(true)} className="flex items-center justify-center w-full gap-2 text-xs font-medium text-slate-400 hover:text-slate-600 hover:bg-slate-50 py-2 rounded-lg transition-colors"><Lock size={14}/> 訪客模式 (登入)</button>}
-                </div>
-            </aside>
-            <main className="flex-1 flex flex-col h-full overflow-hidden bg-white relative">
-                <button className={`md:hidden absolute top-4 left-4 z-20 bg-white/80 backdrop-blur p-2 rounded-lg shadow-sm border border-slate-200 text-slate-600 ${isSidebarOpen ? 'hidden' : 'block'}`} onClick={() => setIsSidebarOpen(true)}><Menu size={20} /></button>
-                {viewMode === 'portal' ? <div className="flex-1 overflow-y-auto custom-scrollbar bg-slate-50"><PortalView /></div> : 
-                 viewMode === 'tasks' ? <div className="flex-1 overflow-y-auto custom-scrollbar bg-slate-50"><TaskDashboard /></div> :
-                 viewMode === 'calendar' ? <div className="flex-1 overflow-y-auto custom-scrollbar bg-slate-50"><CalendarView notes={notes} onSelectDate={handleNoteClick} /></div> :
-                 activeNote ? (
-                    <>
-                        <div className="h-16 border-b border-slate-100 flex items-center justify-between px-6 sm:px-8 bg-white/80 backdrop-blur shrink-0 z-10 sticky top-0">
-                            <div className="flex-1 pl-8 md:pl-0 mr-4">
-                                {viewMode === 'edit' ? (
-                                    <input value={editTitle} onChange={(e) => setEditTitle(e.target.value)} className="text-xl font-bold text-slate-800 bg-transparent border-none focus:ring-0 placeholder-slate-300 w-full" placeholder="筆記標題" />
-                                ) : (
-                                    <h1 className="text-xl font-bold text-slate-800 truncate">{activeNote.title}</h1>
-                                )}
-                            </div>
-                            <div className="flex items-center space-x-2 shrink-0">
-                                {isAdmin && (
-                                    viewMode === 'view' ? (
-                                        <button onClick={() => setViewMode('edit')} className="flex items-center px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-lg text-sm font-medium transition-colors"><Edit3 size={14} className="mr-1.5"/> 編輯</button>
-                                    ) : (
-                                        <button onClick={saveNote} className="flex items-center px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-medium transition-colors"><Save size={14} className="mr-1.5" /> 儲存</button>
-                                    )
-                                )}
-                                {isAdmin && <button onClick={() => deleteDoc(doc(db, COLLECTION_NAME, activeNote.id)).then(() => { setViewMode('portal'); setActiveNoteId(null); })} className="p-2 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-all"><Trash2 size={18} /></button>}
-                            </div>
-                        </div>
-                        {viewMode === 'edit' ? (
-                            <div className="flex-1 overflow-hidden flex flex-col">
-                                <div className="border-b border-slate-100 bg-slate-50 transition-all duration-300">
-                                    <button onClick={() => setShowProperties(!showProperties)} className="flex items-center gap-2 px-6 py-2 text-xs font-bold text-slate-500 uppercase tracking-wider hover:text-blue-600 w-full">
-                                        {showProperties ? <ChevronDown size={14}/> : <ChevronRight size={14}/>} Properties (屬性)
-                                    </button>
-                                    {showProperties && (
-                                        <div className="px-6 pb-4 grid grid-cols-2 gap-4 animate-in slide-in-from-top-2">
-                                            <div><label className="text-xs text-slate-400 block mb-1">Date (日期)</label><input type="date" value={properties.date || ''} onChange={(e) => handlePropertyChange('date', e.target.value)} className="w-full text-sm border border-slate-200 rounded p-2 bg-white focus:ring-1 focus:ring-blue-500 outline-none" /></div>
-                                            <div><label className="text-xs text-slate-400 block mb-1">Tags (標籤)</label><input type="text" value={Array.isArray(properties.tags) ? properties.tags.join(', ') : properties.tags || ''} onChange={(e) => handlePropertyChange('tags', e.target.value.split(',').map(t=>t.trim()))} className="w-full text-sm border border-slate-200 rounded p-2 bg-white focus:ring-1 focus:ring-blue-500 outline-none" placeholder="work, idea" /></div>
-                                        </div>
-                                    )}
-                                </div>
-                                <div className="flex items-center gap-1 px-4 py-2 border-b border-slate-100 bg-white shadow-sm z-10">
-                                    <button onClick={() => insertText('**粗體** ')} className="p-1.5 hover:bg-slate-100 rounded text-slate-600" title="Bold"><Bold size={16}/></button>
-                                    <button onClick={() => insertText('*斜體* ')} className="p-1.5 hover:bg-slate-100 rounded text-slate-600" title="Italic"><Italic size={16}/></button>
-                                    <div className="w-px h-4 bg-slate-200 mx-1"></div>
-                                    <button onClick={() => insertText('- [ ] 任務 ')} className="p-1.5 hover:bg-slate-100 rounded text-slate-600" title="Task"><CheckSquare size={16}/></button>
-                                    <button onClick={() => insertText('- 列表 ')} className="p-1.5 hover:bg-slate-100 rounded text-slate-600" title="List"><List size={16}/></button>
-                                </div>
-                                <div className="flex-1 flex overflow-hidden">
-                                    <textarea value={editContent} onChange={(e) => setEditContent(e.target.value)} className="flex-1 h-full resize-none border-none focus:ring-0 text-slate-700 leading-relaxed font-mono text-base bg-slate-50/30 p-6 outline-none custom-scrollbar" spellCheck="false" placeholder="開始寫作..." />
-                                    <div className="hidden md:block flex-1 h-full overflow-y-auto border-l border-slate-100 bg-white custom-scrollbar"><MarkdownViewer content={editContent} onLinkClick={() => {}} /></div>
-                                </div>
-                            </div>
-                        ) : (
-                            <div className="flex-1 overflow-y-auto custom-scrollbar">
-                                <div className="max-w-3xl mx-auto px-6 sm:px-8 py-8 min-h-[500px]">
-                                    <div className="flex flex-wrap gap-2 mb-6">
-                                        {parseFrontmatter(activeNote.content).properties.date && (<span className="flex items-center gap-1 text-xs font-medium text-slate-500 bg-slate-100 px-2 py-1 rounded"><CalendarIcon size={12}/> {parseFrontmatter(activeNote.content).properties.date}</span>)}
-                                        {Array.isArray(parseFrontmatter(activeNote.content).properties.tags) && parseFrontmatter(activeNote.content).properties.tags.map(tag => (<span key={tag} className="flex items-center gap-1 text-xs font-medium text-blue-600 bg-blue-50 px-2 py-1 rounded border border-blue-100"><Tag size={12}/> {tag}</span>))}
+                        ${!isAdmin ? html`
+                            <p className="text-slate-400 text-sm py-2">私人待辦任務已加密保護，請先登入管理員帳號。</p>
+                        ` : html`
+                            <div className="space-y-2">
+                                ${pendingTasks.map((task, i) => html`
+                                    <div key=${`${task.noteId}-${task.lineIndex}-${i}`} className="flex items-center gap-3 p-3 hover:bg-slate-50 rounded-lg cursor-pointer transition-colors" onClick=${() => onNoteClick(task.noteId)}>
+                                        <div className="w-2 h-2 rounded-full bg-blue-500 shrink-0"></div>
+                                        <span className="text-slate-700 flex-1 truncate">${task.text}</span>
+                                        <span className="text-xs text-slate-400 bg-slate-100 px-2 py-1 rounded shrink-0">${task.noteTitle}</span>
                                     </div>
-                                    <MarkdownViewer content={activeNote.content} onLinkClick={(title) => { const target = notes.find(n => n.title === title); if (target) { setActiveNoteId(target.id); } else { alert('筆記不存在'); } }} />
-                                    {notes.filter(n => n.id !== activeNote.id && n.content.includes(`[[${activeNote.title}]]`)).length > 0 && (
-                                        <div className="mt-16 pt-8 border-t border-slate-100">
-                                            <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-4 flex items-center"><ExternalLink size={12} className="mr-2"/> 反向連結 (Backlinks)</h3>
-                                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                                {notes.filter(n => n.id !== activeNote.id && n.content.includes(`[[${activeNote.title}]]`)).map(bn => (
-                                                    <div key={bn.id} onClick={() => setActiveNoteId(bn.id)} className="p-3 bg-slate-50 rounded-xl hover:bg-blue-50 cursor-pointer border border-transparent hover:border-blue-100 transition-all">
-                                                        <div className="font-bold text-slate-700 text-sm mb-1">{bn.title}</div>
-                                                        <div className="text-xs text-slate-400 truncate">{bn.content.replace(/---[\s\S]*?---/, '').substring(0, 50)}...</div>
-                                                    </div>
-                                                ))}
-                                            </div>
+                                `)}
+                                ${pendingTasks.length === 0 && html`<p className="text-slate-400 text-sm italic py-2">目前沒有待辦事項</p>`}
+                            </div>
+                        `}
+                    </div>
+                </div>
+            `;
+        };
+
+        const TaskDashboard = ({ allTasks, onToggleTask, onNoteClick }) => {
+            const pendingTasks = allTasks.filter(t => !t.completed);
+            return html`
+                <div className="p-6 sm:p-8 max-w-4xl mx-auto animate-fade-in">
+                    <h1 className="text-3xl font-bold text-slate-800 mb-8 flex items-center"><${CheckSquare} className="mr-3 text-blue-600" size=${32} /> 任務中心</h1>
+                    <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                        <div className="bg-slate-50 px-6 py-4 border-b border-slate-100"><h2 className="font-bold text-slate-700">待辦事項 (${pendingTasks.length})</h2></div>
+                        <div className="divide-y divide-slate-100">
+                            ${pendingTasks.map((task, i) => html`
+                                <div key=${`${task.noteId}-${task.lineIndex}-${i}`} className="flex items-start p-4 hover:bg-blue-50/50 transition-colors group">
+                                    <input
+                                        type="checkbox"
+                                        className="mt-1 mr-4 cursor-pointer w-5 h-5 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+                                        onChange=${() => onToggleTask(task)}
+                                    />
+                                    <div className="flex-1">
+                                        <div className="text-slate-800 font-medium">${task.text}</div>
+                                        <div className="text-xs text-blue-500 cursor-pointer hover:underline mt-1 flex items-center gap-1" onClick=${() => onNoteClick(task.noteId)}>
+                                            <${FileText} size=${10} /> 來自: ${task.noteTitle}
                                         </div>
-                                    )}
+                                    </div>
+                                </div>
+                            `)}
+                            ${pendingTasks.length === 0 && html`<div className="p-8 text-center text-slate-400">太棒了！所有任務都完成了 🎉</div>`}
+                        </div>
+                    </div>
+                </div>
+            `;
+        };
+
+        // =============================================================================
+        // MAIN APP
+        // =============================================================================
+        function App() {
+            const [notes, setNotes] = useState([]);
+            const [activeNoteId, setActiveNoteId] = useState(null);
+            const [searchQuery, setSearchQuery] = useState('');
+            const [viewMode, setViewMode] = useState('portal'); // 'portal', 'view', 'edit', 'tasks', 'calendar'
+            const [isSidebarOpen, setIsSidebarOpen] = useState(true);
+            const [showLogin, setShowLogin] = useState(false);
+            const [isRefreshing, setIsRefreshing] = useState(false);
+            const [user, setUser] = useState(null);
+            const [authReady, setAuthReady] = useState(false);
+            const [toastMsg, setToastMsg] = useState('');
+
+            // Editor States
+            const [editContent, setEditContent] = useState('');
+            const [editTitle, setEditTitle] = useState('');
+            const [showProperties, setShowProperties] = useState(true);
+            const [properties, setProperties] = useState({});
+
+            const toastTimerRef = useRef(null);
+            const notify = useCallback((msg) => {
+                setToastMsg(msg);
+                if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+                toastTimerRef.current = setTimeout(() => setToastMsg(''), 2500);
+            }, []);
+
+            useEffect(() => () => { if (toastTimerRef.current) clearTimeout(toastTimerRef.current); }, []);
+
+            // 監聽 Firebase Auth（清除舊版不安全旗標，不再自動匿名登入）
+            useEffect(() => {
+                localStorage.removeItem('linkc_admin_auth');
+                const unsubscribe = onAuthStateChanged(auth, (u) => {
+                    setUser(u);
+                    setAuthReady(true);
+                    if (!u || u.isAnonymous) {
+                        setNotes([]);
+                        setActiveNoteId(null);
+                        clearSessionCache();
+                    }
+                });
+                return () => unsubscribe();
+            }, []);
+
+            const isAdmin = useMemo(() => {
+                if (!user || user.isAnonymous) return false;
+                const allowed = SITE_CONFIG.system.adminEmails || [];
+                if (allowed.length === 0) return true;
+                return allowed.map(e => e.toLowerCase()).includes((user.email || '').toLowerCase());
+            }, [user]);
+
+            // 一次性 getDocs + sessionStorage TTL 快取（僅於管理員登入後讀取）
+            const fetchNotes = useCallback(async ({ force = false } = {}) => {
+                if (!isAdmin || !user) return;
+
+                if (!force) {
+                    const cached = readSessionCache(user.uid);
+                    if (cached && cached.isFresh) {
+                        setNotes(cached.notes);
+                        return;
+                    }
+                }
+
+                setIsRefreshing(true);
+                try {
+                    const q = query(
+                        collection(db, COLLECTION_NAME),
+                        orderBy('updatedAt', 'desc'),
+                        limit(SITE_CONFIG.system.maxFetchLimit || 300)
+                    );
+                    const snapshot = await getDocs(q);
+                    const fetched = snapshot.docs.map(d => normalizeNote({ id: d.id, ...d.data() }));
+                    setNotes(fetched);
+                    writeSessionCache(user.uid, fetched);
+                    if (force) notify(`已同步最新筆記（共 ${fetched.length} 篇）`);
+                } catch (err) {
+                    console.error('Firestore Error', err);
+                    if (err.code === 'permission-denied') {
+                        notify('權限不足：請確認 Firestore Rules 的 Admin UID');
+                    } else {
+                        notify('讀取筆記失敗：' + (err.message || err.code));
+                    }
+                } finally {
+                    setIsRefreshing(false);
+                }
+            }, [isAdmin, user, notify]);
+
+            useEffect(() => {
+                if (!authReady || !isAdmin || !user) return;
+                const cached = readSessionCache(user.uid);
+                if (cached) setNotes(cached.notes);
+                fetchNotes({ force: false });
+            }, [authReady, isAdmin, user]); // eslint-disable-line
+
+            const activeNote = useMemo(() => notes.find(n => n.id === activeNoteId), [notes, activeNoteId]);
+
+            const filteredNotes = useMemo(() => {
+                if (!searchQuery.trim()) return notes;
+                return notes.filter(n => booleanMatch(n.title, searchQuery) || booleanMatch(n.content, searchQuery));
+            }, [notes, searchQuery]);
+
+            const allTasks = useMemo(() => {
+                const tasks = [];
+                notes.forEach(note => {
+                    const lines = (note.content || '').split('\n');
+                    lines.forEach((line, index) => {
+                        const trimmed = line.trim();
+                        if (trimmed.startsWith('- [ ]') || trimmed.startsWith('- [x]')) {
+                            tasks.push({
+                                noteId: note.id,
+                                noteTitle: note.title,
+                                text: trimmed.replace(/^- \[[ x]\]\s*/, ''),
+                                completed: trimmed.startsWith('- [x]'),
+                                lineIndex: index
+                            });
+                        }
+                    });
+                });
+                return tasks;
+            }, [notes]);
+
+            useEffect(() => {
+                if (activeNote && viewMode === 'edit') {
+                    setEditTitle(activeNote.title);
+                    const { properties: parsedProps } = parseFrontmatter(activeNote.content);
+                    setProperties(parsedProps);
+                    setEditContent(activeNote.content);
+                }
+            }, [activeNote, viewMode]);
+
+            const handleLogout = useCallback(async () => {
+                try {
+                    clearSessionCache();
+                    setNotes([]);
+                    setActiveNoteId(null);
+                    setViewMode('portal');
+                    await signOut(auth);
+                    notify('已安全登出並清除暫存筆記');
+                } catch (err) {
+                    alert('登出失敗：' + err.message);
+                }
+            }, [notify]);
+
+            const handleNoteClick = useCallback((id) => {
+                setActiveNoteId(id);
+                setViewMode('view');
+                if (window.innerWidth < 768) setIsSidebarOpen(false);
+            }, []);
+
+            const handleCreateNote = useCallback(async () => {
+                if (!isAdmin || !user) {
+                    setShowLogin(true);
+                    return;
+                }
+                const todayStr = getLocalDateString();
+                const content = `---\ndate: ${todayStr}\ntags: []\n---\n\n# 新筆記\n`;
+                const newNotePayload = {
+                    title: '未命名筆記',
+                    content,
+                    updatedAt: serverTimestamp(),
+                    createdAt: serverTimestamp()
+                };
+                try {
+                    const docRef = await addDoc(collection(db, COLLECTION_NAME), newNotePayload);
+                    const nowMs = Date.now();
+                    const created = normalizeNote({ id: docRef.id, title: '未命名筆記', content, createdAtMs: nowMs, updatedAtMs: nowMs });
+                    setNotes(prev => {
+                        const next = [created, ...prev];
+                        writeSessionCache(user.uid, next);
+                        return next;
+                    });
+                    setActiveNoteId(docRef.id);
+                    setViewMode('edit');
+                    notify('已建立新筆記');
+                } catch (err) {
+                    console.error('Create note failed', err);
+                    alert('建立筆記失敗: ' + err.message);
+                }
+            }, [isAdmin, user, notify]);
+
+            const saveNote = useCallback(async () => {
+                if (!isAdmin || !user || !activeNoteId) return;
+                const safeTitle = String(editTitle || '').trim().slice(0, 500) || '未命名筆記';
+                const safeContent = String(editContent || '').slice(0, 100000);
+                try {
+                    await updateDoc(doc(db, COLLECTION_NAME, activeNoteId), {
+                        title: safeTitle,
+                        content: safeContent,
+                        updatedAt: serverTimestamp()
+                    });
+                    const nowMs = Date.now();
+                    setNotes(prev => {
+                        const next = prev
+                            .map(n => n.id === activeNoteId ? { ...n, title: safeTitle, content: safeContent, updatedAtMs: nowMs } : n)
+                            .sort((a, b) => (b.updatedAtMs || 0) - (a.updatedAtMs || 0));
+                        writeSessionCache(user.uid, next);
+                        return next;
+                    });
+                    setViewMode('view');
+                    notify('筆記已儲存');
+                } catch (err) {
+                    console.error('Save failed', err);
+                    alert('儲存失敗：' + err.message);
+                }
+            }, [isAdmin, user, activeNoteId, editTitle, editContent, notify]);
+
+            const handleDeleteNote = useCallback(async () => {
+                if (!isAdmin || !user || !activeNote) return;
+                if (!window.confirm(`確定要永久刪除「${activeNote.title}」？`)) return;
+                try {
+                    await deleteDoc(doc(db, COLLECTION_NAME, activeNote.id));
+                    setNotes(prev => {
+                        const next = prev.filter(n => n.id !== activeNote.id);
+                        writeSessionCache(user.uid, next);
+                        return next;
+                    });
+                    setViewMode('portal');
+                    setActiveNoteId(null);
+                    notify('筆記已刪除');
+                } catch (err) {
+                    alert('刪除失敗：' + err.message);
+                }
+            }, [isAdmin, user, activeNote, notify]);
+
+            const handleToggleTask = useCallback(async (task) => {
+                if (!isAdmin || !user) return;
+                const note = notes.find(n => n.id === task.noteId);
+                if (!note) return;
+                const lines = note.content.split('\n');
+                if (!lines[task.lineIndex]) return;
+                lines[task.lineIndex] = lines[task.lineIndex].replace('[ ]', '[x]');
+                const updatedContent = lines.join('\n');
+                try {
+                    await updateDoc(doc(db, COLLECTION_NAME, task.noteId), {
+                        content: updatedContent,
+                        updatedAt: serverTimestamp()
+                    });
+                    const nowMs = Date.now();
+                    setNotes(prev => {
+                        const next = prev.map(n => n.id === task.noteId ? { ...n, content: updatedContent, updatedAtMs: nowMs } : n);
+                        writeSessionCache(user.uid, next);
+                        return next;
+                    });
+                    notify('任務已完成');
+                } catch (err) {
+                    alert('更新任務失敗：' + err.message);
+                }
+            }, [isAdmin, user, notes, notify]);
+
+            const handlePropertyChange = (key, value) => {
+                const newProps = { ...properties, [key]: value };
+                setProperties(newProps);
+                const { contentBody } = parseFrontmatter(editContent);
+                setEditContent(stringifyFrontmatter(newProps) + contentBody);
+            };
+
+            const insertText = (text) => setEditContent(prev => prev + text);
+
+            const activeNoteProps = useMemo(
+                () => activeNote ? parseFrontmatter(activeNote.content).properties : {},
+                [activeNote]
+            );
+            const backlinks = useMemo(() => {
+                if (!activeNote) return [];
+                const needle = `[[${activeNote.title}]]`;
+                return notes.filter(n => n.id !== activeNote.id && (n.content || '').includes(needle));
+            }, [notes, activeNote]);
+
+            return html`
+                <div className="flex h-screen bg-slate-50 text-slate-800 overflow-hidden font-sans">
+                    <${Toast} message=${toastMsg} />
+                    ${showLogin && html`<${AdminModal} onSuccess=${() => notify('管理員登入成功')} onClose=${() => setShowLogin(false)} />`}
+
+                    <aside className=${`fixed md:static inset-y-0 left-0 z-30 w-72 bg-white/95 backdrop-blur-md border-r border-slate-200 flex flex-col transform transition-transform duration-300 ${isSidebarOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0 md:w-0 md:overflow-hidden'}`}>
+                        <div className="p-5 border-b border-slate-200/60 flex items-center justify-between">
+                            <div className="font-bold text-xl text-slate-800 flex items-center gap-2 cursor-pointer" onClick=${() => setViewMode('portal')}>
+                                <div className="bg-blue-600 text-white p-1.5 rounded-lg"><${LayoutGrid} size=${18} /></div>
+                                MindNexus
+                            </div>
+                            <div className="flex items-center gap-1">
+                                ${isAdmin && html`
+                                    <button type="button" onClick=${() => fetchNotes({ force: true })} disabled=${isRefreshing} className="p-1.5 text-slate-400 hover:text-blue-600 rounded-lg transition-colors disabled:opacity-50" title="同步最新筆記" aria-label="同步最新筆記">
+                                        <${RefreshCw} size=${16} className=${isRefreshing ? 'animate-spin text-blue-600' : ''} />
+                                    </button>
+                                `}
+                                <button type="button" onClick=${() => setIsSidebarOpen(false)} className="md:hidden text-slate-400 hover:text-slate-600 p-1"><${X} size=${20} /></button>
+                            </div>
+                        </div>
+
+                        <div className="p-4 space-y-2">
+                            <button type="button" onClick=${handleCreateNote} className="w-full bg-slate-900 hover:bg-slate-800 text-white font-medium py-2.5 px-4 rounded-xl flex items-center justify-center transition-all shadow-lg shadow-slate-200 hover:shadow-xl">
+                                <${Plus} size=${18} className="mr-2" /> ${isAdmin ? '新增筆記' : '管理員登入'}
+                            </button>
+                            <button type="button" onClick=${() => setViewMode('portal')} className=${`w-full flex items-center px-4 py-2.5 rounded-xl transition-all font-medium ${viewMode === 'portal' ? 'bg-blue-50 text-blue-600' : 'text-slate-600 hover:bg-slate-50'}`}><${LayoutGrid} size=${18} className="mr-3" /> 傳送門 (Hub)</button>
+                            <button type="button" onClick=${() => setViewMode('calendar')} className=${`w-full flex items-center px-4 py-2.5 rounded-xl transition-all font-medium ${viewMode === 'calendar' ? 'bg-blue-50 text-blue-600' : 'text-slate-600 hover:bg-slate-50'}`}><${CalendarIcon} size=${18} className="mr-3" /> 日曆檢視</button>
+                            <button type="button" onClick=${() => setViewMode('tasks')} className=${`w-full flex items-center px-4 py-2.5 rounded-xl transition-all font-medium ${viewMode === 'tasks' ? 'bg-blue-50 text-blue-600' : 'text-slate-600 hover:bg-slate-50'}`}><${CheckSquare} size=${18} className="mr-3" /> 任務中心</button>
+                        </div>
+
+                        ${isAdmin && html`
+                            <div className="px-4 pb-2">
+                                <div className="relative group">
+                                    <${Search} className="absolute left-3 top-2.5 text-slate-400 group-focus-within:text-blue-500 transition-colors" size=${16} />
+                                    <input
+                                        type="text"
+                                        placeholder="布林搜尋 (AND / OR / -)"
+                                        className="w-full pl-9 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:bg-white transition-all"
+                                        value=${searchQuery}
+                                        onChange=${(e) => setSearchQuery(e.target.value)}
+                                    />
                                 </div>
                             </div>
-                        )}
-                    </>
-                ) : (
-                    <div className="flex-1 flex items-center justify-center text-slate-300 flex-col"><LayoutGrid size={48} className="mb-4 opacity-20" /><p>選擇一個筆記或傳送門</p></div>
-                )}
-            </main>
-        </div>
-    );
-}
+                        `}
+
+                        <div className="flex-1 overflow-y-auto px-2 space-y-0.5 custom-scrollbar">
+                            ${!isAdmin ? html`
+                                <div className="px-4 py-6 text-center text-xs text-slate-400">
+                                    <${Lock} size=${20} className="mx-auto mb-2 opacity-40" />
+                                    私人筆記已鎖定<br />請登入管理員檢視
+                                </div>
+                            ` : filteredNotes.map(note => html`
+                                <div
+                                    key=${note.id}
+                                    onClick=${() => handleNoteClick(note.id)}
+                                    className=${`flex items-center px-4 py-3 rounded-xl cursor-pointer group transition-all ${activeNoteId === note.id && ['view', 'edit'].includes(viewMode) ? 'bg-white shadow-sm ring-1 ring-slate-200 text-blue-600' : 'text-slate-600 hover:bg-slate-50'}`}
+                                >
+                                    <${FileText} size=${16} className=${`mr-3 shrink-0 transition-opacity ${activeNoteId === note.id ? 'opacity-100' : 'opacity-50 group-hover:opacity-75'}`} />
+                                    <span className="truncate flex-1 font-medium text-sm">${note.title}</span>
+                                </div>
+                            `)}
+                        </div>
+
+                        <div className="p-4 border-t border-slate-200/60">
+                            ${isAdmin ? html`
+                                <button type="button" onClick=${handleLogout} className="flex items-center justify-center w-full gap-2 text-xs font-medium text-red-500 hover:bg-red-50 py-2 rounded-lg transition-colors">
+                                    <${LogOut} size=${14} /> 管理員登出
+                                </button>
+                            ` : html`
+                                <button type="button" onClick=${() => setShowLogin(true)} className="flex items-center justify-center w-full gap-2 text-xs font-medium text-slate-500 hover:text-blue-600 hover:bg-blue-50 py-2 rounded-lg transition-colors">
+                                    <${Lock} size=${14} /> 訪客模式（登入管理）
+                                </button>
+                            `}
+                        </div>
+                    </aside>
+
+                    <main className="flex-1 flex flex-col h-full overflow-hidden bg-white relative">
+                        <button type="button" className=${`md:hidden absolute top-4 left-4 z-20 bg-white/80 backdrop-blur p-2 rounded-lg shadow-sm border border-slate-200 text-slate-600 ${isSidebarOpen ? 'hidden' : 'block'}`} onClick=${() => setIsSidebarOpen(true)} aria-label="開啟側邊欄"><${Menu} size=${20} /></button>
+
+                        ${viewMode === 'portal' ? html`
+                            <div className="flex-1 overflow-y-auto custom-scrollbar bg-slate-50">
+                                <${PortalView} isAdmin=${isAdmin} allTasks=${allTasks} onNoteClick=${handleNoteClick} onOpenLogin=${() => setShowLogin(true)} />
+                            </div>
+                        ` : !isAdmin ? html`
+                            <${PrivateNotice} onOpenLogin=${() => setShowLogin(true)} />
+                        ` : viewMode === 'tasks' ? html`
+                            <div className="flex-1 overflow-y-auto custom-scrollbar bg-slate-50">
+                                <${TaskDashboard} allTasks=${allTasks} onToggleTask=${handleToggleTask} onNoteClick=${handleNoteClick} />
+                            </div>
+                        ` : viewMode === 'calendar' ? html`
+                            <div className="flex-1 overflow-y-auto custom-scrollbar bg-slate-50">
+                                <${CalendarView} notes=${notes} onSelectNote=${handleNoteClick} />
+                            </div>
+                        ` : activeNote ? html`
+                            <div className="flex-1 flex flex-col h-full overflow-hidden">
+                                <div className="h-16 border-b border-slate-100 flex items-center justify-between px-6 sm:px-8 bg-white/80 backdrop-blur shrink-0 z-10 sticky top-0">
+                                    <div className="flex-1 pl-8 md:pl-0 mr-4">
+                                        ${viewMode === 'edit' ? html`
+                                            <input value=${editTitle} maxLength="500" onChange=${(e) => setEditTitle(e.target.value)} className="text-xl font-bold text-slate-800 bg-transparent border-none focus:ring-0 outline-none placeholder-slate-300 w-full" placeholder="筆記標題" />
+                                        ` : html`
+                                            <h1 className="text-xl font-bold text-slate-800 truncate">${activeNote.title}</h1>
+                                        `}
+                                    </div>
+                                    <div className="flex items-center space-x-2 shrink-0">
+                                        ${viewMode === 'view' ? html`
+                                            <button type="button" onClick=${() => setViewMode('edit')} className="flex items-center px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-lg text-sm font-medium transition-colors"><${Edit3} size=${14} className="mr-1.5" /> 編輯</button>
+                                        ` : html`
+                                            <button type="button" onClick=${saveNote} className="flex items-center px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-medium transition-colors"><${Save} size=${14} className="mr-1.5" /> 儲存</button>
+                                        `}
+                                        <button type="button" onClick=${handleDeleteNote} className="p-2 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-all" title="刪除筆記"><${Trash2} size=${18} /></button>
+                                    </div>
+                                </div>
+
+                                ${viewMode === 'edit' ? html`
+                                    <div className="flex-1 overflow-hidden flex flex-col">
+                                        <div className="border-b border-slate-100 bg-slate-50">
+                                            <button type="button" onClick=${() => setShowProperties(!showProperties)} className="flex items-center gap-2 px-6 py-2 text-xs font-bold text-slate-500 uppercase tracking-wider hover:text-blue-600 w-full">
+                                                ${showProperties ? html`<${ChevronDown} size=${14} />` : html`<${ChevronRight} size=${14} />`} Properties (屬性)
+                                            </button>
+                                            ${showProperties && html`
+                                                <div className="px-6 pb-4 grid grid-cols-2 gap-4">
+                                                    <div><label className="text-xs text-slate-400 block mb-1">Date (日期)</label><input type="date" value=${properties.date || ''} onChange=${(e) => handlePropertyChange('date', e.target.value)} className="w-full text-sm border border-slate-200 rounded p-2 bg-white focus:ring-1 focus:ring-blue-500 outline-none" /></div>
+                                                    <div><label className="text-xs text-slate-400 block mb-1">Tags (標籤)</label><input type="text" value=${Array.isArray(properties.tags) ? properties.tags.join(', ') : (properties.tags || '')} onChange=${(e) => handlePropertyChange('tags', e.target.value.split(',').map(t => t.trim()))} className="w-full text-sm border border-slate-200 rounded p-2 bg-white focus:ring-1 focus:ring-blue-500 outline-none" placeholder="work, idea" /></div>
+                                                </div>
+                                            `}
+                                        </div>
+                                        <div className="flex items-center gap-1 px-4 py-2 border-b border-slate-100 bg-white shadow-sm z-10">
+                                            <button type="button" onClick=${() => insertText('**粗體** ')} className="p-1.5 hover:bg-slate-100 rounded text-slate-600" title="Bold"><${Bold} size=${16} /></button>
+                                            <button type="button" onClick=${() => insertText('*斜體* ')} className="p-1.5 hover:bg-slate-100 rounded text-slate-600" title="Italic"><${Italic} size=${16} /></button>
+                                            <div className="w-px h-4 bg-slate-200 mx-1"></div>
+                                            <button type="button" onClick=${() => insertText('- [ ] 任務 ')} className="p-1.5 hover:bg-slate-100 rounded text-slate-600" title="Task"><${CheckSquare} size=${16} /></button>
+                                            <button type="button" onClick=${() => insertText('- 列表 ')} className="p-1.5 hover:bg-slate-100 rounded text-slate-600" title="List"><${List} size=${16} /></button>
+                                        </div>
+                                        <div className="flex-1 flex overflow-hidden">
+                                            <textarea value=${editContent} maxLength="100000" onChange=${(e) => setEditContent(e.target.value)} className="flex-1 h-full resize-none border-none focus:ring-0 text-slate-700 leading-relaxed font-mono text-base bg-slate-50/30 p-6 outline-none custom-scrollbar" spellCheck=${false} placeholder="開始寫作..." />
+                                            <div className="hidden md:block flex-1 h-full overflow-y-auto border-l border-slate-100 bg-white custom-scrollbar"><${MarkdownViewer} content=${editContent} onLinkClick=${() => {}} /></div>
+                                        </div>
+                                    </div>
+                                ` : html`
+                                    <div className="flex-1 overflow-y-auto custom-scrollbar">
+                                        <div className="max-w-3xl mx-auto px-6 sm:px-8 py-8 min-h-[500px]">
+                                            <div className="flex flex-wrap gap-2 mb-6">
+                                                ${activeNoteProps.date && html`<span className="flex items-center gap-1 text-xs font-medium text-slate-500 bg-slate-100 px-2 py-1 rounded"><${CalendarIcon} size=${12} /> ${activeNoteProps.date}</span>`}
+                                                ${Array.isArray(activeNoteProps.tags) && activeNoteProps.tags.map(tag => html`<span key=${tag} className="flex items-center gap-1 text-xs font-medium text-blue-600 bg-blue-50 px-2 py-1 rounded border border-blue-100"><${Tag} size=${12} /> ${tag}</span>`)}
+                                            </div>
+                                            <${MarkdownViewer} content=${activeNote.content} onLinkClick=${(title) => { const target = notes.find(n => n.title === title); if (target) setActiveNoteId(target.id); else notify(`找不到筆記「${title}」`); }} />
+                                            ${backlinks.length > 0 && html`
+                                                <div className="mt-16 pt-8 border-t border-slate-100">
+                                                    <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-4 flex items-center"><${ExternalLink} size=${12} className="mr-2" /> 反向連結 (Backlinks)</h3>
+                                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                                        ${backlinks.map(bn => html`
+                                                            <div key=${bn.id} onClick=${() => setActiveNoteId(bn.id)} className="p-3 bg-slate-50 rounded-xl hover:bg-blue-50 cursor-pointer border border-transparent hover:border-blue-100 transition-all">
+                                                                <div className="font-bold text-slate-700 text-sm mb-1">${bn.title}</div>
+                                                                <div className="text-xs text-slate-400 truncate">${bn.content.replace(/---[\s\S]*?---/, '').substring(0, 60)}...</div>
+                                                            </div>
+                                                        `)}
+                                                    </div>
+                                                </div>
+                                            `}
+                                        </div>
+                                    </div>
+                                `}
+                            </div>
+                        ` : html`
+                            <div className="flex-1 flex items-center justify-center text-slate-300 flex-col">
+                                <${LayoutGrid} size=${48} className="mb-4 opacity-20" />
+                                <p>選擇一個筆記或切換至傳送門</p>
+                            </div>
+                        `}
+                    </main>
+                </div>
+            `;
+        }
+
+        const root = createRoot(document.getElementById('root'));
+        root.render(html`<${App} />`);
+    </script>
+</body>
+</html>

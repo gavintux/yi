@@ -2,36 +2,73 @@
 <html lang="zh-TW">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="referrer" content="strict-origin-when-cross-origin">
     <title>每日健康日誌 | HealthGuard</title>
-    
-    <!-- 加入全域錯誤攔截 -->
+
+    <!-- Preconnect to critical origins -->
+    <link rel="preconnect" href="https://esm.sh" crossorigin>
+    <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+    <!-- 全域錯誤攔截（純 DOM API，避免 innerHTML 造成的 XSS 風險） -->
     <script>
-        window.addEventListener('error', function(event) {
-            const root = document.getElementById('root');
-            if (root && !root.hasChildNodes()) {
-                root.innerHTML = `
-                    <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; font-family: sans-serif; text-align: center; padding: 20px; background-color: #f8fafc;">
-                        <h2 style="font-size: 1.5rem; font-weight: bold; color: #1e293b; margin-bottom: 0.5rem;">網頁載入發生錯誤</h2>
-                        <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 0.5rem; padding: 1rem; max-width: 600px; width: 100%; text-align: left; overflow-x: auto; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
-                            <code style="color: #ef4444; font-size: 0.875rem;">${event.message}</code><br/>
-                            <span style="color: #94a3b8; font-size: 0.75rem; margin-top: 8px; display: block;">位置：${event.filename}:${event.lineno}</span>
-                        </div>
-                    </div>
-                `;
+        (function setupGlobalErrorHandlers() {
+            function renderFatalError(title, detail, locationText) {
+                const root = document.getElementById('root');
+                if (!root || !document.querySelector('.loading-screen')) return;
+                root.textContent = '';
+
+                const wrap = document.createElement('div');
+                wrap.style.cssText = 'display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;font-family:system-ui,sans-serif;text-align:center;padding:20px;background-color:#f8fafc;box-sizing:border-box;';
+
+                const h2 = document.createElement('h2');
+                h2.style.cssText = 'font-size:1.5rem;font-weight:700;color:#1e293b;margin:0 0 0.75rem 0;';
+                h2.textContent = title;
+
+                const box = document.createElement('div');
+                box.style.cssText = 'background:#ffffff;border:1px solid #e2e8f0;border-radius:0.75rem;padding:1rem;max-width:600px;width:100%;text-align:left;overflow-x:auto;box-shadow:0 1px 3px rgba(0,0,0,0.08);box-sizing:border-box;';
+
+                const code = document.createElement('code');
+                code.style.cssText = 'color:#ef4444;font-size:0.875rem;word-break:break-word;';
+                code.textContent = String(detail || '未知錯誤');
+                box.appendChild(code);
+
+                if (locationText) {
+                    const loc = document.createElement('span');
+                    loc.style.cssText = 'color:#94a3b8;font-size:0.75rem;margin-top:8px;display:block;word-break:break-all;';
+                    loc.textContent = '位置：' + locationText;
+                    box.appendChild(loc);
+                }
+
+                wrap.appendChild(h2);
+                wrap.appendChild(box);
+                root.appendChild(wrap);
             }
-        });
+
+            window.addEventListener('error', function(event) {
+                const loc = event.filename ? (event.filename + ':' + event.lineno) : '';
+                renderFatalError('網頁載入發生錯誤', event.message, loc);
+            });
+
+            window.addEventListener('unhandledrejection', function(event) {
+                const reason = event.reason && event.reason.message ? event.reason.message : event.reason;
+                renderFatalError('模組下載失敗', reason, '');
+            });
+        })();
     </script>
 
     <script>
         // =============================================================================
-        // ⚙️ 系統設定
+        // 系統設定（已移除明文管理密碼，改用 Firebase Authentication Email/Password 驗證）
         // =============================================================================
         const SITE_CONFIG = {
             app: {
                 title: "每日健康日誌",
                 subtitle: "HealthGuard Personal",
                 user: "林光章",
+                heightCm: 170.9,
                 targetValues: {
                     bmi: 24,
                     weight: 65,
@@ -49,10 +86,13 @@
                 messagingSenderId: "841541302440",
                 appId: "1:841541302440:web:a2b3dfef70a32bb345ea9d"
             },
-            // 使用 Cloudflare Worker 代理，此處不需要填入明碼 API Key
             system: {
-                collectionName: 'health_logs_v1', 
-                adminPasscode: '590123',
+                collectionName: 'health_logs_v1',
+                // 選填：限制允許進入的健康日誌管理員 Email 白名單（空陣列表示任何非匿名登入帳號）
+                adminEmails: [],
+                // sessionStorage 快取有效期（分鐘）：分頁關閉即清除保護隱私，期間重整 0 次 Firestore Read
+                cacheTTLMinutes: 10,
+                maxFetchLimit: 100
             }
         };
 
@@ -74,25 +114,15 @@
                         violet: { 50: '#f5f3ff', 100: '#ede9fe', 500: '#8b5cf6', 600: '#7c3aed' }
                     },
                     fontFamily: {
-                        sans: ['Inter', 'Noto Sans TC', 'system-ui', 'sans-serif'],
+                        sans: ['Inter', 'Noto Sans TC', 'system-ui', 'sans-serif']
                     }
                 }
             }
-        }
+        };
     </script>
 
     <!-- Google Fonts -->
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
-
-    <!-- Babel for JSX -->
-    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
-    <script>
-        Babel.registerPreset('linkc-react-preset', {
-            presets: [
-                [Babel.availablePresets['react'], { runtime: 'classic' }]
-            ]
-        });
-    </script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
 
     <style>
         body { font-family: 'Inter', 'Noto Sans TC', sans-serif; background-color: #f8fafc; -webkit-tap-highlight-color: transparent; }
@@ -102,93 +132,178 @@
         .recharts-wrapper { margin: 0 auto; }
         @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
         @keyframes slideUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
-        .animate-fade-in { animation: fadeIn 0.5s ease-out; }
-        .animate-slide-up { animation: slideUp 0.3s ease-out; }
-        .shake { animation: shake 0.5s cubic-bezier(.36,.07,.19,.97) both; }
-        @keyframes shake { 10%, 90% { transform: translate3d(-1px, 0, 0); } 20%, 80% { transform: translate3d(2px, 0, 0); } 30%, 50%, 70% { transform: translate3d(-4px, 0, 0); } 40%, 60% { transform: translate3d(4px, 0, 0); } }
-        .markdown-body ul { list-style-type: disc; padding-left: 1.5em; margin-bottom: 0.5em; }
-        .markdown-body li { margin-bottom: 0.25em; }
-        .markdown-body strong { color: #4f46e5; font-weight: 600; }
-        .markdown-body h3 { font-size: 1.1em; font-weight: 700; margin-top: 1em; margin-bottom: 0.5em; color: #1e293b; }
+        .animate-fade-in { animation: fadeIn 0.4s ease-out; }
+        .animate-slide-up { animation: slideUp 0.28s ease-out; }
     </style>
 </head>
 <body>
     <div id="root">
-        <div class="flex flex-col items-center justify-center h-screen">
+        <div class="loading-screen flex flex-col items-center justify-center h-screen">
             <div class="w-12 h-12 border-4 border-teal-200 border-t-teal-600 rounded-full animate-spin mb-4"></div>
             <div class="text-teal-800 text-sm tracking-widest font-medium">載入健康日誌中...</div>
         </div>
     </div>
 
-    <script type="text/babel" data-type="module" data-presets="linkc-react-preset">
-        import React, { useState, useEffect, useMemo, useRef } from 'https://esm.sh/react@18.3.1';
+    <!-- 原生 ES Module + htm（免除 2.8MB Babel Standalone 下載與執行期轉譯） -->
+    <script type="module">
+        import React, { useState, useEffect, useMemo, useCallback, useRef } from 'https://esm.sh/react@18.3.1';
         import { createRoot } from 'https://esm.sh/react-dom@18.3.1/client';
-        
-        import { 
-            Activity, Heart, Scale, Calendar, Plus, ChevronRight, TrendingUp, 
-            AlertCircle, FileText, Settings, User, Droplets, Bone, Info,
+        import htm from 'https://esm.sh/htm@3.1.1';
+
+        import {
+            Activity, Heart, Scale, Calendar, Plus,
+            AlertCircle, FileText, Settings, User, Droplets, Bone,
             LogOut, Trash2, Edit2, Check, X, ArrowUp, ArrowDown, Minus,
-            Wifi, WifiOff, AlertTriangle, Lock, Unlock, KeyRound,
-            Dumbbell, PenTool, Flower, Timer, Download, Sparkles, BrainCircuit,
-            Utensils, Sunrise, Sun, Sunset, Coffee, ListPlus, RotateCcw, Loader2, Clock
+            Wifi, WifiOff, AlertTriangle, Lock, RefreshCw,
+            Dumbbell, PenTool, Flower, Download, Sparkles, BrainCircuit,
+            Sunrise, Sun, Sunset, Coffee, Loader2, ShieldCheck
         } from 'https://esm.sh/lucide-react@0.294.0?deps=react@18.3.1';
-        
-        import { 
-            LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, AreaChart, Area, ReferenceLine 
+
+        import {
+            LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, AreaChart, Area, ReferenceLine
         } from 'https://esm.sh/recharts@2.10.3?deps=react@18.3.1,react-dom@18.3.1';
 
         import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js';
-        import { getAuth, signInAnonymously, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js';
-        import { getFirestore, collection, addDoc, updateDoc, deleteDoc, doc, onSnapshot, query, orderBy, limit } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js';
+        import {
+            getAuth,
+            signInWithEmailAndPassword,
+            signOut,
+            onAuthStateChanged
+        } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js';
+        import {
+            getFirestore,
+            collection,
+            addDoc,
+            updateDoc,
+            deleteDoc,
+            doc,
+            getDocs,
+            query,
+            orderBy,
+            limit
+        } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js';
+
+        const html = htm.bind(React.createElement);
 
         // =============================================================================
-        // 🔧 初始化 Firebase
+        // FIREBASE INITIALIZATION
         // =============================================================================
-        const isConfigured = !SITE_CONFIG.firebase.apiKey.includes("您的API_KEY");
-        let app, auth, db;
-        
+        const isConfigured = Boolean(
+            SITE_CONFIG.firebase.apiKey && !SITE_CONFIG.firebase.apiKey.includes('您的API_KEY')
+        );
+        let app = null, auth = null, db = null;
+
         if (isConfigured) {
             try {
                 app = initializeApp(SITE_CONFIG.firebase);
                 auth = getAuth(app);
                 db = getFirestore(app);
             } catch (e) {
-                console.error("Firebase Init Error", e);
+                console.error('Firebase Init Error', e);
             }
         }
 
         // =============================================================================
-        // 🤖 Gemini API Service (透過 Cloudflare Worker 代理安全呼叫)
+        // HELPERS & PRIVACY-SAFE SESSION CACHE (0 FIRESTORE READS WITHIN TTL)
         // =============================================================================
-        const callGeminiAPI = async (prompt) => {
-            const workerUrl = "https://yi.gavintux.workers.dev"; // 您的 Cloudflare Worker 網址
+        const getLocalDateString = (d = new Date()) => {
+            const y = d.getFullYear();
+            const m = String(d.getMonth() + 1).padStart(2, '0');
+            const day = String(d.getDate()).padStart(2, '0');
+            return `${y}-${m}-${day}`;
+        };
 
+        const getLocalTimeString = (d = new Date()) => {
+            const h = String(d.getHours()).padStart(2, '0');
+            const m = String(d.getMinutes()).padStart(2, '0');
+            return `${h}:${m}`;
+        };
+
+        const CACHE_KEY = `health_logs_session_cache_v2_${SITE_CONFIG.system.collectionName}`;
+        const CACHE_TTL_MS = Math.max(1, SITE_CONFIG.system.cacheTTLMinutes || 10) * 60 * 1000;
+
+        const readSessionCache = (uid) => {
+            if (!uid) return null;
             try {
-                const response = await fetch(workerUrl, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        model: "gemini-2.5-flash",
-                        contents: [{ parts: [{ text: prompt }] }]
-                    })
-                });
-
-                if (!response.ok) {
-                    const errData = await response.json();
-                    throw new Error(`Worker Error: ${errData.error || response.status}`);
-                }
-                
-                const data = await response.json();
-                return data.candidates?.[0]?.content?.parts?.[0]?.text;
-            } catch (error) {
-                console.error("Cloudflare Proxy Error:", error);
-                throw error;
+                const raw = sessionStorage.getItem(CACHE_KEY);
+                if (!raw) return null;
+                const parsed = JSON.parse(raw);
+                if (!parsed || parsed.uid !== uid || !Array.isArray(parsed.logs)) return null;
+                return {
+                    isFresh: (Date.now() - parsed.fetchedAt) < CACHE_TTL_MS,
+                    logs: parsed.logs
+                };
+            } catch {
+                return null;
             }
         };
 
+        const writeSessionCache = (uid, logs) => {
+            if (!uid) return;
+            try {
+                sessionStorage.setItem(CACHE_KEY, JSON.stringify({
+                    uid,
+                    fetchedAt: Date.now(),
+                    logs
+                }));
+            } catch (e) {
+                console.warn('無法寫入暫存快取：', e);
+            }
+        };
+
+        const clearSessionCache = () => {
+            try { sessionStorage.removeItem(CACHE_KEY); } catch {}
+        };
+
+        // 安全的 Markdown 行內粗體解析（完全不使用 dangerouslySetInnerHTML，杜絕 XSS）
+        const renderInlineBold = (text) => {
+            const parts = String(text || '').split(/(\*\*.*?\*\*)/g);
+            return parts.map((part, idx) => {
+                if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
+                    return html`<strong key=${idx} className="text-indigo-700 font-semibold">${part.slice(2, -2)}</strong>`;
+                }
+                return part;
+            });
+        };
+
         // =============================================================================
-        // 🧩 元件區
+        // GEMINI API SERVICE（透過既有 Cloudflare Worker 代理，僅於手動點擊時呼叫）
         // =============================================================================
+        const callGeminiAPI = async (prompt) => {
+            const workerUrl = 'https://yi.gavintux.workers.dev';
+            const response = await fetch(workerUrl, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    model: 'gemini-2.5-flash',
+                    contents: [{ parts: [{ text: prompt }] }]
+                })
+            });
+
+            if (!response.ok) {
+                let errText = String(response.status);
+                try {
+                    const errData = await response.json();
+                    errText = errData.error || errText;
+                } catch {}
+                throw new Error(`Worker Error: ${errText}`);
+            }
+
+            const data = await response.json();
+            return data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+        };
+
+        // =============================================================================
+        // UI COMPONENTS
+        // =============================================================================
+        const Toast = ({ message }) => {
+            if (!message) return null;
+            return html`
+                <div className="fixed bottom-24 left-1/2 -translate-x-1/2 z-[70] bg-slate-900/90 text-white text-xs sm:text-sm px-4 py-2 rounded-full shadow-xl backdrop-blur-md animate-fade-in pointer-events-none">
+                    ${message}
+                </div>
+            `;
+        };
 
         const AIInsightsWidget = ({ logs }) => {
             const [insight, setInsight] = useState(null);
@@ -201,13 +316,12 @@
                 setInsight(null);
 
                 const recentLogs = logs.slice(0, 7).map(log => {
-                    let bpInfo = "";
+                    let bpInfo = '';
                     if (log.measurements && log.measurements.length > 0) {
                         bpInfo = log.measurements.map(m => `${m.period}(${m.time}): ${m.sys}/${m.dia} HR${m.hr}`).join('; ');
                     } else {
-                        bpInfo = `${log.bp_sys}/${log.bp_dia} (HR${log.hr})`;
+                        bpInfo = `${log.bp_sys || '-'}/${log.bp_dia || '-'} (HR${log.hr || '-'})`;
                     }
-
                     return {
                         date: log.date,
                         weight: log.weight,
@@ -220,7 +334,7 @@
                 });
 
                 if (recentLogs.length === 0) {
-                    setError("目前沒有足夠的記錄可供分析。");
+                    setError('目前沒有足夠的記錄可供分析。');
                     setIsLoading(false);
                     return;
                 }
@@ -237,16 +351,12 @@ ${JSON.stringify(recentLogs)}
 2. 🧘 **關聯洞察**：分析運動/靜坐/飲食對生理數據的可能影響。
 3. ✨ **行動建議**：針對目前狀況給予 2-3 個具體建議。
 
-請使用 Markdown 格式，語氣要正面、鼓勵且令人安心。
-                `;
+請使用 Markdown 格式，語氣要正面、鼓勵且令人安心。`;
 
                 try {
                     const result = await callGeminiAPI(prompt);
-                    if (result) {
-                        setInsight(result);
-                    } else {
-                        setError("無法連接 AI 服務。");
-                    }
+                    if (result) setInsight(result);
+                    else setError('無法連接 AI 服務。');
                 } catch (err) {
                     console.error(err);
                     setError(`分析錯誤: ${err.message}`);
@@ -255,176 +365,410 @@ ${JSON.stringify(recentLogs)}
                 }
             };
 
-            const renderMarkdown = (text) => {
+            const renderSafeMarkdown = (text) => {
                 if (!text) return null;
-                const lines = text.split('\n');
-                return lines.map((line, i) => {
-                    let formatted = line;
-                    formatted = formatted.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
-                    if (line.startsWith('###')) return <h3 key={i} className="text-sm font-bold text-violet-700 mt-2 mb-1" dangerouslySetInnerHTML={{__html: formatted.replace('###', '')}} />;
-                    if (line.startsWith('- ') || line.startsWith('* ')) return <li key={i} className="ml-4 list-disc text-slate-600 text-sm" dangerouslySetInnerHTML={{__html: formatted.substring(2)}} />;
-                    if (line.trim() === '') return <div key={i} className="h-2" />;
-                    return <p key={i} className="text-slate-600 text-sm mb-1" dangerouslySetInnerHTML={{__html: formatted}} />;
+                return text.split('\n').map((line, i) => {
+                    const trimmed = line.trim();
+                    if (!trimmed) return html`<div key=${i} className="h-2"></div>`;
+                    if (trimmed.startsWith('###')) {
+                        return html`<h3 key=${i} className="text-sm font-bold text-violet-700 mt-2 mb-1">${renderInlineBold(trimmed.replace(/^#+\s*/, ''))}</h3>`;
+                    }
+                    if (trimmed.startsWith('- ') || trimmed.startsWith('* ')) {
+                        return html`<li key=${i} className="ml-4 list-disc text-slate-600 text-sm mb-0.5">${renderInlineBold(trimmed.slice(2))}</li>`;
+                    }
+                    return html`<p key=${i} className="text-slate-600 text-sm mb-1 leading-relaxed">${renderInlineBold(trimmed)}</p>`;
                 });
             };
 
-            return (
+            return html`
                 <div className="bg-gradient-to-br from-violet-50 to-white rounded-2xl p-1 border border-violet-100 shadow-sm relative overflow-hidden group">
-                    <div className="absolute top-0 right-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity"><Sparkles size={80} className="text-violet-500" /></div>
+                    <div className="absolute top-0 right-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity"><${Sparkles} size=${80} className="text-violet-500" /></div>
                     <div className="bg-white/60 backdrop-blur-sm rounded-xl p-4 h-full">
                         <div className="flex justify-between items-center mb-4">
-                            <h4 className="font-bold text-violet-800 flex items-center gap-2"><BrainCircuit size={20} className="text-violet-600" /> AI 健康顧問</h4>
-                            {!insight && !isLoading && (
-                                <button onClick={generateInsight} className="bg-violet-600 hover:bg-violet-700 text-white text-xs px-3 py-1.5 rounded-lg shadow-lg shadow-violet-200 transition-all flex items-center gap-1 active:scale-95"><Sparkles size={12} /> 分析近況</button>
-                            )}
+                            <h4 className="font-bold text-violet-800 flex items-center gap-2"><${BrainCircuit} size=${20} className="text-violet-600" /> AI 健康顧問</h4>
+                            ${!insight && !isLoading && html`
+                                <button type="button" onClick=${generateInsight} className="bg-violet-600 hover:bg-violet-700 text-white text-xs px-3 py-1.5 rounded-lg shadow-lg shadow-violet-200 transition-all flex items-center gap-1 active:scale-95">
+                                    <${Sparkles} size=${12} /> 分析近況
+                                </button>
+                            `}
                         </div>
-                        {isLoading && (<div className="flex flex-col items-center justify-center py-8 text-violet-500 gap-2"><Loader2 size={32} className="animate-spin" /><span className="text-xs font-medium animate-pulse">AI 正在分析您的健康數據...</span></div>)}
-                        {error && (<div className="bg-rose-50 text-rose-600 p-3 rounded-lg text-xs flex flex-col gap-2"><div className="flex items-center gap-2 font-bold"><AlertTriangle size={16} /> 發生錯誤</div><div>{error}</div></div>)}
-                        {insight && (<div className="animate-fade-in"><div className="markdown-body bg-white/80 rounded-lg p-3 max-h-64 overflow-y-auto custom-scrollbar border border-violet-100">{renderMarkdown(insight)}</div><div className="mt-3 text-center"><button onClick={() => setInsight(null)} className="text-xs text-violet-400 hover:text-violet-600 underline">重新分析</button></div></div>)}
-                        {!insight && !isLoading && !error && (<p className="text-xs text-violet-400/80 leading-relaxed">點擊按鈕，透過 Cloudflare 安全代理讓 AI 分析您最近的健康記錄與趨勢。</p>)}
+                        ${isLoading && html`
+                            <div className="flex flex-col items-center justify-center py-8 text-violet-500 gap-2">
+                                <${Loader2} size=${32} className="animate-spin" />
+                                <span className="text-xs font-medium animate-pulse">AI 正在分析您的健康數據...</span>
+                            </div>
+                        `}
+                        ${error && html`
+                            <div className="bg-rose-50 text-rose-600 p-3 rounded-lg text-xs flex flex-col gap-2">
+                                <div className="flex items-center gap-2 font-bold"><${AlertTriangle} size=${16} /> 發生錯誤</div>
+                                <div>${error}</div>
+                            </div>
+                        `}
+                        ${insight && html`
+                            <div className="animate-fade-in">
+                                <div className="bg-white/80 rounded-lg p-3 max-h-64 overflow-y-auto border border-violet-100">${renderSafeMarkdown(insight)}</div>
+                                <div className="mt-3 text-center"><button type="button" onClick=${() => setInsight(null)} className="text-xs text-violet-400 hover:text-violet-600 underline">重新分析</button></div>
+                            </div>
+                        `}
+                        ${!insight && !isLoading && !error && html`
+                            <p className="text-xs text-violet-400/90 leading-relaxed">僅在您手動點擊時透過 Cloudflare 安全代理分析最近 7 筆健康趨勢（平常 0 次 AI 呼叫）。</p>
+                        `}
                     </div>
                 </div>
-            );
+            `;
         };
 
-        const LoginModal = ({ onClose, onSuccess }) => {
-            const [passcode, setPasscode] = useState('');
-            const [error, setError] = useState(false);
-            const handleVerify = (e) => { e.preventDefault(); if (passcode === SITE_CONFIG.system.adminPasscode) { onSuccess(); onClose(); } else { setError(true); setTimeout(() => setError(false), 500); } };
-            return (<div className="fixed inset-0 z-[70] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 animate-fade-in"><div className={`bg-white w-full max-w-xs rounded-2xl p-6 shadow-2xl ${error ? 'shake' : ''}`}><div className="w-12 h-12 bg-indigo-100 text-indigo-600 rounded-full flex items-center justify-center mb-4 mx-auto"><Lock size={24} /></div><h3 className="text-lg font-bold text-center text-slate-800 mb-2">請輸入管理密碼</h3><p className="text-xs text-slate-500 text-center mb-6">輸入密碼以啟用編輯功能</p><form onSubmit={handleVerify}><input type="password" inputMode="numeric" autoFocus placeholder="******" className={`w-full p-3 mb-4 text-center text-xl tracking-widest bg-slate-50 rounded-xl border focus:ring-2 outline-none transition-all ${error ? 'border-rose-300 focus:ring-rose-200' : 'border-slate-200 focus:ring-indigo-200'}`} value={passcode} onChange={e => setPasscode(e.target.value)} /><div className="grid grid-cols-2 gap-3"><button type="button" onClick={onClose} className="py-2.5 rounded-xl text-slate-500 font-medium hover:bg-slate-50">取消</button><button type="submit" className="py-2.5 bg-indigo-600 text-white rounded-xl font-bold shadow-lg shadow-indigo-200 hover:bg-indigo-700">解鎖</button></div></form></div></div>);
+        // 隱私鎖定畫面（未以 Firebase 管理員登入前不讀取、不暴露任何敏感健康紀錄）
+        const PrivateAuthGate = ({ onSuccess }) => {
+            const [email, setEmail] = useState('');
+            const [password, setPassword] = useState('');
+            const [errorMsg, setErrorMsg] = useState('');
+            const [submitting, setSubmitting] = useState(false);
+
+            const handleSubmit = async (e) => {
+                e.preventDefault();
+                if (!auth) {
+                    setErrorMsg('Firebase Auth 尚未初始化。');
+                    return;
+                }
+                const trimmedEmail = email.trim();
+                const allowed = SITE_CONFIG.system.adminEmails || [];
+                if (allowed.length > 0 && !allowed.map(x => x.toLowerCase()).includes(trimmedEmail.toLowerCase())) {
+                    setErrorMsg('此帳號不在允許的健康日誌管理員名單內。');
+                    return;
+                }
+
+                setSubmitting(true);
+                setErrorMsg('');
+                try {
+                    await signInWithEmailAndPassword(auth, trimmedEmail, password);
+                    localStorage.removeItem('health_log_admin');
+                    onSuccess();
+                } catch (err) {
+                    const code = err?.code || '';
+                    if (code === 'auth/invalid-credential' || code === 'auth/wrong-password' || code === 'auth/user-not-found') {
+                        setErrorMsg('Email 或密碼錯誤。');
+                    } else if (code === 'auth/too-many-requests') {
+                        setErrorMsg('嘗試次數過多，請稍後再試。');
+                    } else if (code === 'auth/operation-not-allowed') {
+                        setErrorMsg('尚未在 Firebase Console 啟用「電子郵件/密碼」登入方式。');
+                    } else {
+                        setErrorMsg(`登入失敗：${err.message || code}`);
+                    }
+                    setPassword('');
+                } finally {
+                    setSubmitting(false);
+                }
+            };
+
+            return html`
+                <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
+                    <div className="bg-white w-full max-w-sm rounded-3xl p-8 shadow-xl border border-slate-100 animate-fade-in">
+                        <div className="text-center mb-6">
+                            <div className="w-16 h-16 bg-teal-50 text-teal-600 rounded-2xl flex items-center justify-center mx-auto mb-4 border border-teal-100">
+                                <${ShieldCheck} size=${32} />
+                            </div>
+                            <h1 className="text-2xl font-bold text-slate-800">${SITE_CONFIG.app.title}</h1>
+                            <p className="text-xs text-slate-400 mt-1.5 leading-relaxed">
+                                健康醫療資料受 Firebase Security Rules 保護，請登入管理員帳號存取。
+                            </p>
+                        </div>
+
+                        ${errorMsg && html`
+                            <div className="mb-4 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-600 text-xs font-medium">
+                                ${errorMsg}
+                            </div>
+                        `}
+
+                        <form onSubmit=${handleSubmit} className="space-y-4">
+                            <input
+                                type="email"
+                                autoComplete="username"
+                                placeholder="管理員 Email"
+                                className="w-full p-3 bg-slate-50 rounded-xl border border-slate-200 focus:bg-white focus:ring-2 focus:ring-teal-500 outline-none text-sm transition-all"
+                                value=${email}
+                                onChange=${e => setEmail(e.target.value)}
+                                disabled=${submitting}
+                                autoFocus
+                                required
+                            />
+                            <input
+                                type="password"
+                                autoComplete="current-password"
+                                placeholder="密碼"
+                                className="w-full p-3 bg-slate-50 rounded-xl border border-slate-200 focus:bg-white focus:ring-2 focus:ring-teal-500 outline-none text-sm transition-all"
+                                value=${password}
+                                onChange=${e => setPassword(e.target.value)}
+                                disabled=${submitting}
+                                required
+                            />
+                            <button
+                                type="submit"
+                                disabled=${submitting}
+                                className="w-full py-3 bg-teal-600 hover:bg-teal-700 disabled:opacity-50 text-white rounded-xl font-bold shadow-lg shadow-teal-200 transition-all flex items-center justify-center gap-2"
+                            >
+                                ${submitting ? html`<${Loader2} size=${18} className="animate-spin" />` : html`<${Lock} size=${18} />`}
+                                ${submitting ? '驗證中...' : '安全登入'}
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            `;
         };
 
         const Diagnostics = ({ user, error }) => {
             const [expanded, setExpanded] = useState(false);
-            return (<div className={`fixed bottom-20 right-4 z-50 transition-all duration-300 ${expanded ? 'max-w-xs w-full' : 'w-auto'}`}>{expanded ? (<div className="bg-slate-800 text-white p-4 rounded-xl shadow-2xl text-xs font-mono"><div className="flex justify-between items-center mb-2 border-b border-slate-600 pb-2"><span className="font-bold text-teal-400">系統診斷</span><button onClick={() => setExpanded(false)}><X size={14}/></button></div><div className="space-y-2"><div className="flex justify-between"><span className="text-slate-400">Auth:</span><span className={user ? "text-green-400" : "text-red-400"}>{user ? "OK" : "No"}</span></div><div className="flex justify-between"><span className="text-slate-400">Col:</span><span className="text-blue-300">{SITE_CONFIG.system.collectionName}</span></div>{error && <div className="bg-red-900/50 p-2 rounded mt-2 text-red-200">{error}</div>}</div></div>) : (<button onClick={() => setExpanded(true)} className={`p-2 rounded-full shadow-lg flex items-center gap-2 transition-colors ${error ? 'bg-red-500 text-white animate-pulse' : (user ? 'bg-teal-500 text-white' : 'bg-slate-400 text-white')}`}>{error ? <AlertTriangle size={16}/> : (user ? <Wifi size={16}/> : <WifiOff size={16}/>)}</button>)}</div>);
+            return html`
+                <div className=${`fixed bottom-20 right-4 z-50 transition-all duration-300 ${expanded ? 'max-w-xs w-full' : 'w-auto'}`}>
+                    ${expanded ? html`
+                        <div className="bg-slate-800 text-white p-4 rounded-xl shadow-2xl text-xs font-mono">
+                            <div className="flex justify-between items-center mb-2 border-b border-slate-600 pb-2">
+                                <span className="font-bold text-teal-400">系統診斷</span>
+                                <button type="button" onClick=${() => setExpanded(false)} aria-label="關閉"><${X} size=${14} /></button>
+                            </div>
+                            <div className="space-y-2">
+                                <div className="flex justify-between"><span className="text-slate-400">Auth:</span><span className=${user ? 'text-green-400' : 'text-red-400'}>${user ? user.email || 'OK' : 'No'}</span></div>
+                                <div className="flex justify-between"><span className="text-slate-400">Col:</span><span className="text-blue-300">${SITE_CONFIG.system.collectionName}</span></div>
+                                <div className="flex justify-between"><span className="text-slate-400">Cache:</span><span className="text-teal-300">Session ${SITE_CONFIG.system.cacheTTLMinutes}m</span></div>
+                                ${error && html`<div className="bg-red-900/50 p-2 rounded mt-2 text-red-200 break-words">${error}</div>`}
+                            </div>
+                        </div>
+                    ` : html`
+                        <button type="button" onClick=${() => setExpanded(true)} className=${`p-2 rounded-full shadow-lg flex items-center gap-2 transition-colors ${error ? 'bg-red-500 text-white animate-pulse' : (user ? 'bg-teal-500 text-white' : 'bg-slate-400 text-white')}`} title="系統狀態">
+                            ${error ? html`<${AlertTriangle} size=${16} />` : (user ? html`<${Wifi} size=${16} />` : html`<${WifiOff} size=${16} />`)}
+                        </button>
+                    `}
+                </div>
+            `;
         };
 
-        const ErrorModal = ({ message, onClose }) => (<div className="fixed inset-0 z-[60] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4"><div className="bg-white rounded-2xl p-6 max-w-sm w-full shadow-2xl animate-fade-in"><div className="w-12 h-12 bg-red-100 text-red-500 rounded-full flex items-center justify-center mb-4 mx-auto"><AlertTriangle size={24} /></div><h3 className="text-lg font-bold text-center text-slate-800 mb-2">無法儲存資料</h3><p className="text-sm text-slate-600 text-center mb-6">{message}</p><button onClick={onClose} className="w-full py-3 bg-slate-800 text-white rounded-xl font-bold">我了解了</button></div></div>);
+        const ErrorModal = ({ message, onClose }) => html`
+            <div className="fixed inset-0 z-[60] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4" onClick=${onClose}>
+                <div className="bg-white rounded-2xl p-6 max-w-sm w-full shadow-2xl animate-fade-in" onClick=${e => e.stopPropagation()}>
+                    <div className="w-12 h-12 bg-red-100 text-red-500 rounded-full flex items-center justify-center mb-4 mx-auto"><${AlertTriangle} size=${24} /></div>
+                    <h3 className="text-lg font-bold text-center text-slate-800 mb-2">無法儲存資料</h3>
+                    <p className="text-sm text-slate-600 text-center mb-6 break-words">${message}</p>
+                    <button type="button" onClick=${onClose} className="w-full py-3 bg-slate-800 text-white rounded-xl font-bold">我了解了</button>
+                </div>
+            </div>
+        `;
 
-        const ConfigWarning = () => (<div className="min-h-screen flex items-center justify-center p-4 bg-slate-50"><div className="bg-white p-8 rounded-2xl card-shadow max-w-md w-full text-center"><div className="w-16 h-16 bg-yellow-100 text-yellow-600 rounded-full flex items-center justify-center mx-auto mb-4"><Settings size={32} /></div><h2 className="text-xl font-bold text-slate-800 mb-2">尚未設定 Firebase</h2><p className="text-slate-500 mb-6">請確認 API Key 設定正確。</p></div></div>);
+        const ConfigWarning = () => html`
+            <div className="min-h-screen flex items-center justify-center p-4 bg-slate-50">
+                <div className="bg-white p-8 rounded-2xl card-shadow max-w-md w-full text-center">
+                    <div className="w-16 h-16 bg-yellow-100 text-yellow-600 rounded-full flex items-center justify-center mx-auto mb-4"><${Settings} size=${32} /></div>
+                    <h2 className="text-xl font-bold text-slate-800 mb-2">尚未設定 Firebase</h2>
+                    <p className="text-slate-500 mb-6">請確認 API Key 設定正確。</p>
+                </div>
+            </div>
+        `;
 
-        const MetricCard = ({ title, value, unit, status, trend, icon: Icon, colorClass }) => { const statusColors = { 'good': 'bg-teal-50 text-teal-700 border-teal-100', 'warning': 'bg-yellow-50 text-yellow-700 border-yellow-100', 'alert': 'bg-rose-50 text-rose-700 border-rose-100', 'neutral': 'bg-slate-50 text-slate-700 border-slate-100' }; return (<div className={`p-4 rounded-2xl border ${statusColors[status] || statusColors.neutral} flex flex-col justify-between h-full`}><div className="flex justify-between items-start mb-2"><div className={`p-2 rounded-xl bg-white/60 backdrop-blur-sm ${colorClass}`}><Icon size={20} /></div>{trend && (<div className="flex items-center text-xs font-medium opacity-75">{trend === 'up' && <ArrowUp size={14} />}{trend === 'down' && <ArrowDown size={14} />}{trend === 'stable' && <Minus size={14} />}</div>)}</div><div><span className="text-xs font-medium opacity-70 uppercase tracking-wider">{title}</span><div className="flex items-baseline gap-1"><span className="text-2xl font-bold">{value || '--'}</span><span className="text-sm opacity-70">{unit}</span></div></div></div>); };
+        const MetricCard = ({ title, value, unit, status, trend, icon: Icon, colorClass }) => {
+            const statusColors = {
+                good: 'bg-teal-50 text-teal-700 border-teal-100',
+                warning: 'bg-yellow-50 text-yellow-700 border-yellow-100',
+                alert: 'bg-rose-50 text-rose-700 border-rose-100',
+                neutral: 'bg-slate-50 text-slate-700 border-slate-100'
+            };
+            return html`
+                <div className=${`p-4 rounded-2xl border ${statusColors[status] || statusColors.neutral} flex flex-col justify-between h-full`}>
+                    <div className="flex justify-between items-start mb-2">
+                        <div className=${`p-2 rounded-xl bg-white/60 backdrop-blur-sm ${colorClass}`}><${Icon} size=${20} /></div>
+                        ${trend && html`
+                            <div className="flex items-center text-xs font-medium opacity-75">
+                                ${trend === 'up' && html`<${ArrowUp} size=${14} />`}
+                                ${trend === 'down' && html`<${ArrowDown} size=${14} />`}
+                                ${trend === 'stable' && html`<${Minus} size=${14} />`}
+                            </div>
+                        `}
+                    </div>
+                    <div>
+                        <span className="text-xs font-medium opacity-70 uppercase tracking-wider">${title}</span>
+                        <div className="flex items-baseline gap-1">
+                            <span className="text-2xl font-bold">${value || '--'}</span>
+                            <span className="text-sm opacity-70">${unit}</span>
+                        </div>
+                    </div>
+                </div>
+            `;
+        };
 
-        const MedicalSummary = () => (<div className="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm mb-6"><div className="flex items-center gap-2 mb-4"><FileText className="text-teal-600" size={20} /><h3 className="font-bold text-slate-800">健檢重點摘要 (2025.12)</h3></div><div className="space-y-4"><div className="p-3 bg-rose-50 rounded-xl border border-rose-100"><h4 className="text-sm font-bold text-rose-700 flex items-center gap-2 mb-2"><AlertCircle size={16} /> 需追蹤項目</h4><ul className="text-sm text-rose-800 space-y-1 list-disc list-inside opacity-90"><li><strong>血壓偏高</strong> (141/79) - 需控制收縮壓</li><li><strong>膽固醇</strong> - LDL 偏高 (131), HDL 偏低 (38)</li><li><strong>體重管理</strong> - BMI 24.4 (過重), 腹圍 86cm</li><li><strong>脊椎</strong> - 側彎, L4-L5 滑脫, 骨刺</li><li><strong>膽囊</strong> - 5mm 結石</li></ul></div><div className="grid grid-cols-2 gap-3"><div className="p-3 bg-slate-50 rounded-xl border border-slate-100 text-xs"><span className="block text-slate-400 mb-1">飯前血糖</span><span className="text-lg font-bold text-slate-700">89</span> <span className="text-slate-500">mg/dl</span><span className="block text-teal-600 mt-1 flex items-center gap-1"><Check size={12}/> 正常</span></div><div className="p-3 bg-slate-50 rounded-xl border border-slate-100 text-xs"><span className="block text-slate-400 mb-1">腎功能 (Cr)</span><span className="text-lg font-bold text-slate-700">0.80</span> <span className="text-slate-500">mg/dl</span><span className="block text-teal-600 mt-1 flex items-center gap-1"><Check size={12}/> 正常</span></div></div></div></div>);
+        const MedicalSummary = () => html`
+            <div className="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm mb-6">
+                <div className="flex items-center gap-2 mb-4"><${FileText} className="text-teal-600" size=${20} /><h3 className="font-bold text-slate-800">健檢重點摘要 (2025.12)</h3></div>
+                <div className="space-y-4">
+                    <div className="p-3 bg-rose-50 rounded-xl border border-rose-100">
+                        <h4 className="text-sm font-bold text-rose-700 flex items-center gap-2 mb-2"><${AlertCircle} size=${16} /> 需追蹤項目</h4>
+                        <ul className="text-sm text-rose-800 space-y-1 list-disc list-inside opacity-90">
+                            <li><strong>血壓偏高</strong> (141/79) - 需控制收縮壓</li>
+                            <li><strong>膽固醇</strong> - LDL 偏高 (131), HDL 偏低 (38)</li>
+                            <li><strong>體重管理</strong> - BMI 24.4 (過重), 腹圍 86cm</li>
+                            <li><strong>脊椎</strong> - 側彎, L4-L5 滑脫, 骨刺</li>
+                            <li><strong>膽囊</strong> - 5mm 結石</li>
+                        </ul>
+                    </div>
+                    <div className="grid grid-cols-2 gap-3">
+                        <div className="p-3 bg-slate-50 rounded-xl border border-slate-100 text-xs">
+                            <span className="block text-slate-400 mb-1">飯前血糖</span>
+                            <span className="text-lg font-bold text-slate-700">89</span> <span className="text-slate-500">mg/dl</span>
+                            <span className="block text-teal-600 mt-1 flex items-center gap-1"><${Check} size=${12} /> 正常</span>
+                        </div>
+                        <div className="p-3 bg-slate-50 rounded-xl border border-slate-100 text-xs">
+                            <span className="block text-slate-400 mb-1">腎功能 (Cr)</span>
+                            <span className="text-lg font-bold text-slate-700">0.80</span> <span className="text-slate-500">mg/dl</span>
+                            <span className="block text-teal-600 mt-1 flex items-center gap-1"><${Check} size=${12} /> 正常</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `;
 
-        // EntryModal
         const EntryModal = ({ onClose, onSave, initialData, isSaving }) => {
-            const initialExercises = initialData?.exercises || (initialData?.exerciseType ? [{type: initialData.exerciseType, amount: initialData.exerciseTime, unit: '分'}] : []);
+            const initialExercises = initialData?.exercises || (initialData?.exerciseType ? [{ type: initialData.exerciseType, amount: initialData.exerciseTime, unit: '分' }] : []);
             const initialMeasurements = initialData?.measurements || (initialData?.bp_sys ? [{ time: initialData.time, period: '其他', sys: initialData.bp_sys, dia: initialData.bp_dia, hr: initialData.hr }] : []);
 
-            const [formData, setFormData] = useState({
-                date: new Date().toISOString().split('T')[0],
-                time: new Date().toTimeString().split(' ')[0].slice(0,5),
-                weight: '', 
+            const [formData, setFormData] = useState(() => ({
+                date: getLocalDateString(),
+                time: getLocalTimeString(),
+                weight: '',
                 measurements: initialMeasurements,
                 exercises: initialExercises,
                 meditationTime: '', meditationCount: '',
                 writingTime: '', writingCount: '',
                 diet_breakfast: '', diet_lunch: '', diet_dinner: '', diet_others: '', notes: '',
-                ...initialData
-            });
+                ...(initialData || {}),
+                measurements: initialMeasurements,
+                exercises: initialExercises,
+                weight: initialData?.weight ?? '',
+                meditationTime: initialData?.meditationTime ?? '',
+                meditationCount: initialData?.meditationCount ?? '',
+                writingTime: initialData?.writingTime ?? '',
+                writingCount: initialData?.writingCount ?? '',
+                diet_breakfast: initialData?.diet_breakfast ?? '',
+                diet_lunch: initialData?.diet_lunch ?? '',
+                diet_dinner: initialData?.diet_dinner ?? '',
+                diet_others: initialData?.diet_others ?? '',
+                notes: initialData?.notes ?? ''
+            }));
 
             const [newExercise, setNewExercise] = useState({ type: '禪跑', customType: '', amount: '', unit: '分' });
-            const [newMeasure, setNewMeasure] = useState({ time: new Date().toTimeString().slice(0,5), period: '早上', sys: '', dia: '', hr: '' });
-            
+            const [newMeasure, setNewMeasure] = useState({ time: getLocalTimeString(), period: '早上', sys: '', dia: '', hr: '' });
+
             const exerciseOptions = ['禪跑', '律動儀', '步行', '伏地挺身', '其他'];
             const unitOptions = ['分', '下', '次', '組'];
             const periodOptions = ['早上', '中午', '下午', '睡前', '其他'];
 
             const addExercise = () => {
                 if (newExercise.amount) {
-                    if (newExercise.type === '其他' && !newExercise.customType.trim()) { alert("請輸入運動項目名稱"); return; }
+                    if (newExercise.type === '其他' && !newExercise.customType.trim()) {
+                        alert('請輸入運動項目名稱');
+                        return;
+                    }
                     setFormData(prev => ({
                         ...prev,
-                        exercises: [...prev.exercises, { ...newExercise, amount: Number(newExercise.amount), customType: newExercise.type === '其他' ? newExercise.customType : '' }]
+                        exercises: [...prev.exercises, { ...newExercise, amount: Number(newExercise.amount), customType: newExercise.type === '其他' ? newExercise.customType.trim() : '' }]
                     }));
-                    setNewExercise({ type: '禪跑', customType: '', amount: '', unit: '分' }); 
+                    setNewExercise({ type: '禪跑', customType: '', amount: '', unit: '分' });
                 }
             };
-            
-            const removeExercise = (index) => { setFormData(prev => ({ ...prev, exercises: prev.exercises.filter((_, i) => i !== index) })); };
+
+            const removeExercise = (index) => setFormData(prev => ({ ...prev, exercises: prev.exercises.filter((_, i) => i !== index) }));
 
             const addMeasure = () => {
                 if (newMeasure.sys && newMeasure.dia) {
                     setFormData(prev => ({
                         ...prev,
-                        measurements: [...prev.measurements, { ...newMeasure, sys: Number(newMeasure.sys), dia: Number(newMeasure.dia), hr: Number(newMeasure.hr) }]
+                        measurements: [...prev.measurements, { ...newMeasure, sys: Number(newMeasure.sys), dia: Number(newMeasure.dia), hr: Number(newMeasure.hr) || 0 }]
                     }));
-                    setNewMeasure({ time: new Date().toTimeString().slice(0,5), period: '早上', sys: '', dia: '', hr: '' }); 
+                    setNewMeasure({ time: getLocalTimeString(), period: '早上', sys: '', dia: '', hr: '' });
                 } else {
-                    alert("請輸入收縮壓與舒張壓");
+                    alert('請輸入收縮壓與舒張壓');
                 }
             };
 
-            const removeMeasure = (index) => { setFormData(prev => ({ ...prev, measurements: prev.measurements.filter((_, i) => i !== index) })); };
+            const removeMeasure = (index) => setFormData(prev => ({ ...prev, measurements: prev.measurements.filter((_, i) => i !== index) }));
 
             const handleSubmit = (e) => {
                 e.preventDefault();
                 const lastMeasure = formData.measurements.length > 0 ? formData.measurements[formData.measurements.length - 1] : {};
+                const parsedTs = new Date(`${formData.date}T${formData.time || '00:00'}`).getTime();
 
-                onSave({
-                    ...formData,
-                    weight: Number(formData.weight) || null,
-                    bp_sys: lastMeasure.sys || null,
-                    bp_dia: lastMeasure.dia || null,
-                    hr: lastMeasure.hr || null,
+                // 嚴格對應 firestore.rules 的 health_logs_v1 schema（移除多餘欄位與無效數值）
+                const payload = {
+                    date: formData.date,
+                    time: formData.time || null,
+                    timestamp: (!isNaN(parsedTs) && parsedTs > 0) ? parsedTs : Date.now(),
+                    weight: Number(formData.weight) > 0 ? Number(formData.weight) : null,
+                    bp_sys: Number(lastMeasure.sys) > 0 ? Number(lastMeasure.sys) : null,
+                    bp_dia: Number(lastMeasure.dia) > 0 ? Number(lastMeasure.dia) : null,
+                    hr: Number(lastMeasure.hr) > 0 ? Number(lastMeasure.hr) : null,
                     measurements: formData.measurements,
-                    exercises: formData.exercises, 
+                    exercises: formData.exercises,
                     exerciseType: formData.exercises[0]?.type || null,
-                    exerciseTime: formData.exercises[0]?.unit === '分' ? formData.exercises[0]?.amount : null,
-                    meditationTime: Number(formData.meditationTime) || null,
-                    meditationCount: Number(formData.meditationCount) || null,
-                    writingTime: Number(formData.writingTime) || null,
-                    writingCount: Number(formData.writingCount) || null,
-                    timestamp: new Date(`${formData.date}T${formData.time}`).getTime()
-                });
+                    exerciseTime: formData.exercises[0]?.unit === '分' ? (Number(formData.exercises[0]?.amount) || null) : null,
+                    meditationTime: formData.meditationTime !== '' ? Number(formData.meditationTime) : null,
+                    meditationCount: formData.meditationCount !== '' ? Number(formData.meditationCount) : null,
+                    writingTime: formData.writingTime !== '' ? Number(formData.writingTime) : null,
+                    writingCount: formData.writingCount !== '' ? Number(formData.writingCount) : null,
+                    diet_breakfast: formData.diet_breakfast || null,
+                    diet_lunch: formData.diet_lunch || null,
+                    diet_dinner: formData.diet_dinner || null,
+                    diet_others: formData.diet_others || null,
+                    notes: formData.notes || null
+                };
+                onSave(payload);
             };
 
-            return (
-                <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 animate-fade-in">
-                    <div className="bg-white w-full max-w-lg rounded-t-2xl sm:rounded-2xl p-6 shadow-2xl animate-slide-up max-h-[90vh] overflow-y-auto">
-                        <div className="flex justify-between items-center mb-6"><h3 className="text-xl font-bold text-slate-800">{initialData ? '修改紀錄' : '新增今日記錄'}</h3><button onClick={onClose} className="p-2 bg-slate-100 rounded-full hover:bg-slate-200 text-slate-500"><X size={20} /></button></div>
-                        <form onSubmit={handleSubmit} className="space-y-6">
+            return html`
+                <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 animate-fade-in" onClick=${onClose}>
+                    <div className="bg-white w-full max-w-lg rounded-t-2xl sm:rounded-2xl p-6 shadow-2xl animate-slide-up max-h-[90vh] overflow-y-auto" onClick=${e => e.stopPropagation()}>
+                        <div className="flex justify-between items-center mb-6">
+                            <h3 className="text-xl font-bold text-slate-800">${initialData ? '修改紀錄' : '新增今日記錄'}</h3>
+                            <button type="button" onClick=${onClose} className="p-2 bg-slate-100 rounded-full hover:bg-slate-200 text-slate-500"><${X} size=${20} /></button>
+                        </div>
+                        <form onSubmit=${handleSubmit} className="space-y-6">
                             <div className="grid grid-cols-2 gap-4">
-                                <div><label className="block text-xs font-bold text-slate-500 mb-1">日期</label><input type="date" required className="w-full p-3 bg-slate-50 rounded-xl border border-slate-200 focus:ring-2 focus:ring-teal-500 outline-none" value={formData.date} onChange={e => setFormData({...formData, date: e.target.value})} /></div>
-                                <div><label className="block text-xs font-bold text-slate-500 mb-1">時間</label><input type="time" required className="w-full p-3 bg-slate-50 rounded-xl border border-slate-200 focus:ring-2 focus:ring-teal-500 outline-none" value={formData.time} onChange={e => setFormData({...formData, time: e.target.value})} /></div>
+                                <div><label className="block text-xs font-bold text-slate-500 mb-1">日期</label><input type="date" required className="w-full p-3 bg-slate-50 rounded-xl border border-slate-200 focus:ring-2 focus:ring-teal-500 outline-none" value=${formData.date} onChange=${e => setFormData({ ...formData, date: e.target.value })} /></div>
+                                <div><label className="block text-xs font-bold text-slate-500 mb-1">時間</label><input type="time" required className="w-full p-3 bg-slate-50 rounded-xl border border-slate-200 focus:ring-2 focus:ring-teal-500 outline-none" value=${formData.time} onChange=${e => setFormData({ ...formData, time: e.target.value })} /></div>
                             </div>
-                            
+
                             <div className="p-4 bg-slate-50 rounded-2xl border border-slate-100">
                                 <h4 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">體重 (每日一次)</h4>
-                                <div><label className="flex items-center gap-2 text-sm font-bold text-slate-700 mb-2"><Scale size={16} className="text-teal-500"/> 體重 (kg)</label><input type="number" step="0.1" placeholder="71.4" className="w-full p-3 bg-white rounded-xl border border-slate-200 focus:ring-2 focus:ring-teal-500 outline-none" value={formData.weight} onChange={e => setFormData({...formData, weight: e.target.value})} /></div>
+                                <div><label className="flex items-center gap-2 text-sm font-bold text-slate-700 mb-2"><${Scale} size=${16} className="text-teal-500" /> 體重 (kg)</label><input type="number" step="0.1" min="1" max="500" placeholder="71.4" className="w-full p-3 bg-white rounded-xl border border-slate-200 focus:ring-2 focus:ring-teal-500 outline-none" value=${formData.weight} onChange=${e => setFormData({ ...formData, weight: e.target.value })} /></div>
                             </div>
 
                             <div className="p-4 bg-rose-50 rounded-2xl border border-rose-100">
                                 <h4 className="text-xs font-bold text-rose-400 uppercase tracking-wider mb-2">血壓與心率 (可多筆)</h4>
-                                {formData.measurements.length > 0 && (
+                                ${formData.measurements.length > 0 && html`
                                     <div className="mb-3 space-y-2">
-                                        {formData.measurements.map((m, idx) => (
-                                            <div key={idx} className="flex items-center justify-between bg-white p-2 px-3 rounded-lg border border-rose-100 text-sm">
+                                        ${formData.measurements.map((m, idx) => html`
+                                            <div key=${idx} className="flex items-center justify-between bg-white p-2 px-3 rounded-lg border border-rose-100 text-sm">
                                                 <div className="flex items-center gap-2">
-                                                    <span className="text-xs bg-rose-100 text-rose-600 px-1.5 py-0.5 rounded">{m.period}</span>
-                                                    <span className="text-slate-400 text-xs">{m.time}</span>
+                                                    <span className="text-xs bg-rose-100 text-rose-600 px-1.5 py-0.5 rounded">${m.period}</span>
+                                                    <span className="text-slate-400 text-xs">${m.time}</span>
                                                 </div>
                                                 <div className="flex items-center gap-3">
-                                                    <span className="font-bold text-slate-700">{m.sys}/{m.dia}</span>
-                                                    <span className="text-xs text-slate-400">HR:{m.hr}</span>
-                                                    <button type="button" onClick={() => removeMeasure(idx)} className="text-slate-300 hover:text-rose-500"><X size={14}/></button>
+                                                    <span className="font-bold text-slate-700">${m.sys}/${m.dia}</span>
+                                                    <span className="text-xs text-slate-400">HR:${m.hr}</span>
+                                                    <button type="button" onClick=${() => removeMeasure(idx)} className="text-slate-300 hover:text-rose-500"><${X} size=${14} /></button>
                                                 </div>
                                             </div>
-                                        ))}
+                                        `)}
                                     </div>
-                                )}
+                                `}
                                 <div className="bg-white p-3 rounded-xl border border-rose-100 flex flex-col gap-2">
                                     <div className="flex gap-2">
-                                        <input type="time" className="w-24 p-2 bg-slate-50 rounded-lg border border-slate-200 text-sm" value={newMeasure.time} onChange={e => setNewMeasure({...newMeasure, time: e.target.value})} />
-                                        <select className="flex-1 p-2 bg-slate-50 rounded-lg border border-slate-200 text-sm" value={newMeasure.period} onChange={e => setNewMeasure({...newMeasure, period: e.target.value})}>{periodOptions.map(p => <option key={p} value={p}>{p}</option>)}</select>
+                                        <input type="time" className="w-24 p-2 bg-slate-50 rounded-lg border border-slate-200 text-sm" value=${newMeasure.time} onChange=${e => setNewMeasure({ ...newMeasure, time: e.target.value })} />
+                                        <select className="flex-1 p-2 bg-slate-50 rounded-lg border border-slate-200 text-sm" value=${newMeasure.period} onChange=${e => setNewMeasure({ ...newMeasure, period: e.target.value })}>
+                                            ${periodOptions.map(p => html`<option key=${p} value=${p}>${p}</option>`)}
+                                        </select>
                                     </div>
                                     <div className="flex gap-2">
-                                        <input type="number" placeholder="收縮" className="flex-1 p-2 bg-slate-50 rounded-lg border border-slate-200 text-sm" value={newMeasure.sys} onChange={e => setNewMeasure({...newMeasure, sys: e.target.value})} />
+                                        <input type="number" min="30" max="350" placeholder="收縮" className="flex-1 p-2 bg-slate-50 rounded-lg border border-slate-200 text-sm" value=${newMeasure.sys} onChange=${e => setNewMeasure({ ...newMeasure, sys: e.target.value })} />
                                         <span className="text-slate-300 self-center">/</span>
-                                        <input type="number" placeholder="舒張" className="flex-1 p-2 bg-slate-50 rounded-lg border border-slate-200 text-sm" value={newMeasure.dia} onChange={e => setNewMeasure({...newMeasure, dia: e.target.value})} />
-                                        <input type="number" placeholder="心率" className="w-16 p-2 bg-slate-50 rounded-lg border border-slate-200 text-sm" value={newMeasure.hr} onChange={e => setNewMeasure({...newMeasure, hr: e.target.value})} />
-                                        <button type="button" onClick={addMeasure} className="p-2 bg-rose-500 text-white rounded-lg hover:bg-rose-600 shadow-sm"><Plus size={20}/></button>
+                                        <input type="number" min="20" max="250" placeholder="舒張" className="flex-1 p-2 bg-slate-50 rounded-lg border border-slate-200 text-sm" value=${newMeasure.dia} onChange=${e => setNewMeasure({ ...newMeasure, dia: e.target.value })} />
+                                        <input type="number" min="20" max="300" placeholder="心率" className="w-16 p-2 bg-slate-50 rounded-lg border border-slate-200 text-sm" value=${newMeasure.hr} onChange=${e => setNewMeasure({ ...newMeasure, hr: e.target.value })} />
+                                        <button type="button" onClick=${addMeasure} className="p-2 bg-rose-500 text-white rounded-lg hover:bg-rose-600 shadow-sm"><${Plus} size=${20} /></button>
                                     </div>
                                 </div>
                             </div>
@@ -432,147 +776,344 @@ ${JSON.stringify(recentLogs)}
                             <div className="space-y-4 p-4 bg-indigo-50/50 rounded-2xl border border-indigo-100">
                                 <h4 className="text-xs font-bold text-indigo-400 uppercase tracking-wider mb-2">活動與靜心</h4>
                                 <div>
-                                    <label className="flex items-center gap-2 text-sm font-bold text-slate-700 mb-2"><Dumbbell size={16} className="text-indigo-500"/> 運動記錄</label>
-                                    {formData.exercises.length > 0 && (<div className="mb-3 space-y-2">{formData.exercises.map((ex, idx) => (<div key={idx} className="flex items-center justify-between bg-white p-2 px-3 rounded-lg border border-indigo-100 text-sm"><span className="font-medium text-slate-700">{ex.type === '其他' ? (ex.customType || '其他') : ex.type}</span><div className="flex items-center gap-3"><span className="text-indigo-600 font-bold">{ex.amount} {ex.unit}</span><button type="button" onClick={() => removeExercise(idx)} className="text-slate-400 hover:text-rose-500"><X size={14}/></button></div></div>))}</div>)}
+                                    <label className="flex items-center gap-2 text-sm font-bold text-slate-700 mb-2"><${Dumbbell} size=${16} className="text-indigo-500" /> 運動記錄</label>
+                                    ${formData.exercises.length > 0 && html`
+                                        <div className="mb-3 space-y-2">
+                                            ${formData.exercises.map((ex, idx) => html`
+                                                <div key=${idx} className="flex items-center justify-between bg-white p-2 px-3 rounded-lg border border-indigo-100 text-sm">
+                                                    <span className="font-medium text-slate-700">${ex.type === '其他' ? (ex.customType || '其他') : ex.type}</span>
+                                                    <div className="flex items-center gap-3">
+                                                        <span className="text-indigo-600 font-bold">${ex.amount} ${ex.unit}</span>
+                                                        <button type="button" onClick=${() => removeExercise(idx)} className="text-slate-400 hover:text-rose-500"><${X} size=${14} /></button>
+                                                    </div>
+                                                </div>
+                                            `)}
+                                        </div>
+                                    `}
                                     <div className="flex flex-col gap-2 bg-white p-3 rounded-xl border border-slate-200">
-                                        <div className="flex gap-2"><select className="flex-1 p-2 bg-slate-50 rounded-lg border border-slate-200 focus:ring-2 focus:ring-indigo-500 outline-none text-sm" value={newExercise.type} onChange={e => setNewExercise({...newExercise, type: e.target.value})}>{exerciseOptions.map(opt => <option key={opt} value={opt}>{opt}</option>)}</select>{newExercise.type === '其他' && (<input type="text" placeholder="項目名稱" className="flex-1 p-2 bg-slate-50 rounded-lg border border-slate-200 focus:ring-2 focus:ring-indigo-500 outline-none text-sm" value={newExercise.customType} onChange={e => setNewExercise({...newExercise, customType: e.target.value})} />)}</div>
-                                        <div className="flex gap-2"><input type="number" placeholder="量" className="flex-1 p-2 bg-slate-50 rounded-lg border border-slate-200 focus:ring-2 focus:ring-indigo-500 outline-none text-sm" value={newExercise.amount} onChange={e => setNewExercise({...newExercise, amount: e.target.value})} /><select className="w-20 p-2 bg-slate-50 rounded-lg border border-slate-200 focus:ring-2 focus:ring-indigo-500 outline-none text-sm" value={newExercise.unit} onChange={e => setNewExercise({...newExercise, unit: e.target.value})}>{unitOptions.map(opt => <option key={opt} value={opt}>{opt}</option>)}</select><button type="button" onClick={addExercise} className="p-2 bg-indigo-500 text-white rounded-lg hover:bg-indigo-600 shadow-sm"><Plus size={20}/></button></div>
+                                        <div className="flex gap-2">
+                                            <select className="flex-1 p-2 bg-slate-50 rounded-lg border border-slate-200 focus:ring-2 focus:ring-indigo-500 outline-none text-sm" value=${newExercise.type} onChange=${e => setNewExercise({ ...newExercise, type: e.target.value })}>
+                                                ${exerciseOptions.map(opt => html`<option key=${opt} value=${opt}>${opt}</option>`)}
+                                            </select>
+                                            ${newExercise.type === '其他' && html`
+                                                <input type="text" placeholder="項目名稱" className="flex-1 p-2 bg-slate-50 rounded-lg border border-slate-200 focus:ring-2 focus:ring-indigo-500 outline-none text-sm" value=${newExercise.customType} onChange=${e => setNewExercise({ ...newExercise, customType: e.target.value })} />
+                                            `}
+                                        </div>
+                                        <div className="flex gap-2">
+                                            <input type="number" min="0" max="1440" placeholder="量" className="flex-1 p-2 bg-slate-50 rounded-lg border border-slate-200 focus:ring-2 focus:ring-indigo-500 outline-none text-sm" value=${newExercise.amount} onChange=${e => setNewExercise({ ...newExercise, amount: e.target.value })} />
+                                            <select className="w-20 p-2 bg-slate-50 rounded-lg border border-slate-200 focus:ring-2 focus:ring-indigo-500 outline-none text-sm" value=${newExercise.unit} onChange=${e => setNewExercise({ ...newExercise, unit: e.target.value })}>
+                                                ${unitOptions.map(opt => html`<option key=${opt} value=${opt}>${opt}</option>`)}
+                                            </select>
+                                            <button type="button" onClick=${addExercise} className="p-2 bg-indigo-500 text-white rounded-lg hover:bg-indigo-600 shadow-sm"><${Plus} size=${20} /></button>
+                                        </div>
                                     </div>
                                 </div>
                                 <div className="grid grid-cols-1 gap-4 pt-2 border-t border-indigo-100">
-                                    <div><label className="flex items-center gap-2 text-sm font-bold text-slate-700 mb-2"><Flower size={16} className="text-purple-500"/> 靜坐</label><div className="flex gap-2"><div className="flex-1 relative"><input type="number" placeholder="0" className="w-full p-3 pr-8 bg-white rounded-xl border border-slate-200 focus:ring-2 focus:ring-purple-500 outline-none" value={formData.meditationTime} onChange={e => setFormData({...formData, meditationTime: e.target.value})} /><span className="absolute right-3 top-3.5 text-xs text-slate-400">分</span></div><div className="w-24 relative"><input type="number" placeholder="0" className="w-full p-3 pr-8 bg-white rounded-xl border border-slate-200 focus:ring-2 focus:ring-purple-500 outline-none" value={formData.meditationCount} onChange={e => setFormData({...formData, meditationCount: e.target.value})} /><span className="absolute right-3 top-3.5 text-xs text-slate-400">次</span></div></div></div>
-                                    <div><label className="flex items-center gap-2 text-sm font-bold text-slate-700 mb-2"><PenTool size={16} className="text-amber-500"/> 直心書寫</label><div className="flex gap-2"><div className="flex-1 relative"><input type="number" placeholder="0" className="w-full p-3 pr-8 bg-white rounded-xl border border-slate-200 focus:ring-2 focus:ring-amber-500 outline-none" value={formData.writingTime} onChange={e => setFormData({...formData, writingTime: e.target.value})} /><span className="absolute right-3 top-3.5 text-xs text-slate-400">分</span></div><div className="w-24 relative"><input type="number" placeholder="0" className="w-full p-3 pr-8 bg-white rounded-xl border border-slate-200 focus:ring-2 focus:ring-amber-500 outline-none" value={formData.writingCount} onChange={e => setFormData({...formData, writingCount: e.target.value})} /><span className="absolute right-3 top-3.5 text-xs text-slate-400">次</span></div></div></div>
+                                    <div>
+                                        <label className="flex items-center gap-2 text-sm font-bold text-slate-700 mb-2"><${Flower} size=${16} className="text-purple-500" /> 靜坐</label>
+                                        <div className="flex gap-2">
+                                            <div className="flex-1 relative"><input type="number" min="0" max="1440" placeholder="0" className="w-full p-3 pr-8 bg-white rounded-xl border border-slate-200 focus:ring-2 focus:ring-purple-500 outline-none" value=${formData.meditationTime} onChange=${e => setFormData({ ...formData, meditationTime: e.target.value })} /><span className="absolute right-3 top-3.5 text-xs text-slate-400">分</span></div>
+                                            <div className="w-24 relative"><input type="number" min="0" max="1000" placeholder="0" className="w-full p-3 pr-8 bg-white rounded-xl border border-slate-200 focus:ring-2 focus:ring-purple-500 outline-none" value=${formData.meditationCount} onChange=${e => setFormData({ ...formData, meditationCount: e.target.value })} /><span className="absolute right-3 top-3.5 text-xs text-slate-400">次</span></div>
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <label className="flex items-center gap-2 text-sm font-bold text-slate-700 mb-2"><${PenTool} size=${16} className="text-amber-500" /> 直心書寫</label>
+                                        <div className="flex gap-2">
+                                            <div className="flex-1 relative"><input type="number" min="0" max="1440" placeholder="0" className="w-full p-3 pr-8 bg-white rounded-xl border border-slate-200 focus:ring-2 focus:ring-amber-500 outline-none" value=${formData.writingTime} onChange=${e => setFormData({ ...formData, writingTime: e.target.value })} /><span className="absolute right-3 top-3.5 text-xs text-slate-400">分</span></div>
+                                            <div className="w-24 relative"><input type="number" min="0" max="1000" placeholder="0" className="w-full p-3 pr-8 bg-white rounded-xl border border-slate-200 focus:ring-2 focus:ring-amber-500 outline-none" value=${formData.writingCount} onChange=${e => setFormData({ ...formData, writingCount: e.target.value })} /><span className="absolute right-3 top-3.5 text-xs text-slate-400">次</span></div>
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
 
                             <div className="space-y-4 p-4 bg-orange-50/50 rounded-2xl border border-orange-100">
                                 <h4 className="text-xs font-bold text-orange-400 uppercase tracking-wider mb-2">飲食記錄</h4>
                                 <div className="grid grid-cols-1 gap-3">
-                                    <div><label className="flex items-center gap-2 text-sm font-bold text-slate-700 mb-1"><Sunrise size={14} className="text-orange-400"/> 早餐</label><input type="text" placeholder="例如: 燕麥片、水煮蛋" className="w-full p-3 bg-white rounded-xl border border-slate-200 focus:ring-2 focus:ring-orange-400 outline-none" value={formData.diet_breakfast} onChange={e => setFormData({...formData, diet_breakfast: e.target.value})} /></div>
+                                    <div><label className="flex items-center gap-2 text-sm font-bold text-slate-700 mb-1"><${Sunrise} size=${14} className="text-orange-400" /> 早餐</label><input type="text" maxLength="500" placeholder="例如: 燕麥片、水煮蛋" className="w-full p-3 bg-white rounded-xl border border-slate-200 focus:ring-2 focus:ring-orange-400 outline-none" value=${formData.diet_breakfast} onChange=${e => setFormData({ ...formData, diet_breakfast: e.target.value })} /></div>
                                     <div className="grid grid-cols-2 gap-3">
-                                        <div><label className="flex items-center gap-2 text-sm font-bold text-slate-700 mb-1"><Sun size={14} className="text-orange-500"/> 午餐</label><input type="text" placeholder="內容" className="w-full p-3 bg-white rounded-xl border border-slate-200 focus:ring-2 focus:ring-orange-400 outline-none" value={formData.diet_lunch} onChange={e => setFormData({...formData, diet_lunch: e.target.value})} /></div>
-                                        <div><label className="flex items-center gap-2 text-sm font-bold text-slate-700 mb-1"><Sunset size={14} className="text-indigo-400"/> 晚餐</label><input type="text" placeholder="內容" className="w-full p-3 bg-white rounded-xl border border-slate-200 focus:ring-2 focus:ring-orange-400 outline-none" value={formData.diet_dinner} onChange={e => setFormData({...formData, diet_dinner: e.target.value})} /></div>
+                                        <div><label className="flex items-center gap-2 text-sm font-bold text-slate-700 mb-1"><${Sun} size=${14} className="text-orange-500" /> 午餐</label><input type="text" maxLength="500" placeholder="內容" className="w-full p-3 bg-white rounded-xl border border-slate-200 focus:ring-2 focus:ring-orange-400 outline-none" value=${formData.diet_lunch} onChange=${e => setFormData({ ...formData, diet_lunch: e.target.value })} /></div>
+                                        <div><label className="flex items-center gap-2 text-sm font-bold text-slate-700 mb-1"><${Sunset} size=${14} className="text-indigo-400" /> 晚餐</label><input type="text" maxLength="500" placeholder="內容" className="w-full p-3 bg-white rounded-xl border border-slate-200 focus:ring-2 focus:ring-orange-400 outline-none" value=${formData.diet_dinner} onChange=${e => setFormData({ ...formData, diet_dinner: e.target.value })} /></div>
                                     </div>
-                                    <div><label className="flex items-center gap-2 text-sm font-bold text-slate-700 mb-1"><Coffee size={14} className="text-slate-400"/> 其他/點心</label><input type="text" placeholder="水果、飲料..." className="w-full p-3 bg-white rounded-xl border border-slate-200 focus:ring-2 focus:ring-orange-400 outline-none" value={formData.diet_others} onChange={e => setFormData({...formData, diet_others: e.target.value})} /></div>
+                                    <div><label className="flex items-center gap-2 text-sm font-bold text-slate-700 mb-1"><${Coffee} size=${14} className="text-slate-400" /> 其他/點心</label><input type="text" maxLength="500" placeholder="水果、飲料..." className="w-full p-3 bg-white rounded-xl border border-slate-200 focus:ring-2 focus:ring-orange-400 outline-none" value=${formData.diet_others} onChange=${e => setFormData({ ...formData, diet_others: e.target.value })} /></div>
                                 </div>
                             </div>
 
-                            <div><label className="flex items-center gap-2 text-sm font-bold text-slate-700 mb-2"><FileText size={16} className="text-slate-500"/> 備註</label><textarea rows="2" placeholder="背痛？心情？" className="w-full p-3 bg-slate-50 rounded-xl border border-slate-200 focus:ring-2 focus:ring-teal-500 outline-none resize-none" value={formData.notes} onChange={e => setFormData({...formData, notes: e.target.value})}></textarea></div>
-                            <button type="submit" disabled={isSaving} className="w-full py-4 bg-teal-600 hover:bg-teal-700 disabled:opacity-50 text-white rounded-xl font-bold shadow-lg shadow-teal-200 transition-all flex items-center justify-center gap-2">{isSaving ? "儲存中..." : <><Check size={20} /> 儲存記錄</>}</button>
+                            <div>
+                                <label className="flex items-center gap-2 text-sm font-bold text-slate-700 mb-2"><${FileText} size=${16} className="text-slate-500" /> 備註</label>
+                                <textarea rows="2" maxLength="5000" placeholder="背痛？心情？" className="w-full p-3 bg-slate-50 rounded-xl border border-slate-200 focus:ring-2 focus:ring-teal-500 outline-none resize-none" value=${formData.notes} onChange=${e => setFormData({ ...formData, notes: e.target.value })}></textarea>
+                            </div>
+
+                            <button type="submit" disabled=${isSaving} className="w-full py-4 bg-teal-600 hover:bg-teal-700 disabled:opacity-50 text-white rounded-xl font-bold shadow-lg shadow-teal-200 transition-all flex items-center justify-center gap-2">
+                                ${isSaving ? '儲存中...' : html`<span className="inline-flex items-center gap-2"><${Check} size=${20} /> 儲存記錄</span>`}
+                            </button>
                         </form>
                     </div>
                 </div>
+            `;
+        };
+
+        const ChartsSection = ({ data }) => {
+            const chartData = useMemo(
+                () => [...data].reverse().map(d => ({ date: (d.date || '').slice(5), weight: d.weight, bp_sys: d.bp_sys, bp_dia: d.bp_dia })),
+                [data]
             );
-        };
-
-        const ChartsSection = ({ data }) => { 
-            const chartData = [...data].reverse().map(d => ({ date: d.date.slice(5), weight: d.weight, bp_sys: d.bp_sys, bp_dia: d.bp_dia })); 
-            if (chartData.length < 2) return (<div className="bg-white p-6 rounded-2xl border border-slate-100 text-center text-slate-400 py-12">記錄兩筆以上資料後，此處將顯示趨勢圖。</div>); 
-            return (
+            if (chartData.length < 2) {
+                return html`<div className="bg-white p-6 rounded-2xl border border-slate-100 text-center text-slate-400 py-12">記錄兩筆以上資料後，此處將顯示趨勢圖。</div>`;
+            }
+            return html`
                 <div className="space-y-6 mb-8">
-                    <div className="bg-white p-4 sm:p-6 rounded-2xl border border-slate-100 shadow-sm"><h4 className="font-bold text-slate-700 mb-4 flex items-center gap-2"><Heart size={18} className="text-rose-500"/> 血壓趨勢 (日平均/最新)</h4><div className="h-64 w-full text-xs"><ResponsiveContainer width="100%" height="100%"><LineChart data={chartData}><CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" /><XAxis dataKey="date" stroke="#94a3b8" tickLine={false} axisLine={false} /><YAxis domain={['auto', 'auto']} stroke="#94a3b8" tickLine={false} axisLine={false} /><Tooltip contentStyle={{borderRadius: '12px', border: 'none', boxShadow: '0 4px 6px -1px rgba(0,0,0,0.1)'}} /><ReferenceLine y={120} stroke="#f43f5e" strokeDasharray="3 3" label={{ value: '上限', fill: '#f43f5e', fontSize: 10, position: 'right' }} /><Line type="monotone" dataKey="bp_sys" name="收縮壓" stroke="#f43f5e" strokeWidth={3} dot={{r: 4}} activeDot={{r: 6}} /><Line type="monotone" dataKey="bp_dia" name="舒張壓" stroke="#fca5a5" strokeWidth={2} dot={{r: 3}} /></LineChart></ResponsiveContainer></div></div>
-                    <div className="bg-white p-4 sm:p-6 rounded-2xl border border-slate-100 shadow-sm"><h4 className="font-bold text-slate-700 mb-4 flex items-center gap-2"><Scale size={18} className="text-teal-500"/> 體重趨勢</h4><div className="h-64 w-full text-xs"><ResponsiveContainer width="100%" height="100%"><AreaChart data={chartData}><defs><linearGradient id="colorWeight" x1="0" y1="0" x2="0" y2="1"><stop offset="5%" stopColor="#14b8a6" stopOpacity={0.2}/><stop offset="95%" stopColor="#14b8a6" stopOpacity={0}/></linearGradient></defs><CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" /><XAxis dataKey="date" stroke="#94a3b8" tickLine={false} axisLine={false} /><YAxis domain={['auto', 'auto']} stroke="#94a3b8" tickLine={false} axisLine={false} /><Tooltip contentStyle={{borderRadius: '12px', border: 'none', boxShadow: '0 4px 6px -1px rgba(0,0,0,0.1)'}} /><Area type="monotone" dataKey="weight" name="體重" stroke="#14b8a6" strokeWidth={3} fillOpacity={1} fill="url(#colorWeight)" /></AreaChart></ResponsiveContainer></div></div>
+                    <div className="bg-white p-4 sm:p-6 rounded-2xl border border-slate-100 shadow-sm">
+                        <h4 className="font-bold text-slate-700 mb-4 flex items-center gap-2"><${Heart} size=${18} className="text-rose-500" /> 血壓趨勢 (日平均/最新)</h4>
+                        <div className="h-64 w-full text-xs">
+                            <${ResponsiveContainer} width="100%" height="100%">
+                                <${LineChart} data=${chartData}>
+                                    <${CartesianGrid} strokeDasharray="3 3" vertical=${false} stroke="#f1f5f9" />
+                                    <${XAxis} dataKey="date" stroke="#94a3b8" tickLine=${false} axisLine=${false} />
+                                    <${YAxis} domain=${['auto', 'auto']} stroke="#94a3b8" tickLine=${false} axisLine=${false} />
+                                    <${Tooltip} contentStyle=${{ borderRadius: '12px', border: 'none', boxShadow: '0 4px 6px -1px rgba(0,0,0,0.1)' }} />
+                                    <${ReferenceLine} y=${120} stroke="#f43f5e" strokeDasharray="3 3" label=${{ value: '上限', fill: '#f43f5e', fontSize: 10, position: 'right' }} />
+                                    <${Line} type="monotone" dataKey="bp_sys" name="收縮壓" stroke="#f43f5e" strokeWidth=${3} dot=${{ r: 4 }} activeDot=${{ r: 6 }} />
+                                    <${Line} type="monotone" dataKey="bp_dia" name="舒張壓" stroke="#fca5a5" strokeWidth=${2} dot=${{ r: 3 }} />
+                                </${LineChart}>
+                            </${ResponsiveContainer}>
+                        </div>
+                    </div>
+                    <div className="bg-white p-4 sm:p-6 rounded-2xl border border-slate-100 shadow-sm">
+                        <h4 className="font-bold text-slate-700 mb-4 flex items-center gap-2"><${Scale} size=${18} className="text-teal-500" /> 體重趨勢</h4>
+                        <div className="h-64 w-full text-xs">
+                            <${ResponsiveContainer} width="100%" height="100%">
+                                <${AreaChart} data=${chartData}>
+                                    <defs>
+                                        <linearGradient id="colorWeight" x1="0" y1="0" x2="0" y2="1">
+                                            <stop offset="5%" stopColor="#14b8a6" stopOpacity=${0.2} />
+                                            <stop offset="95%" stopColor="#14b8a6" stopOpacity=${0} />
+                                        </linearGradient>
+                                    </defs>
+                                    <${CartesianGrid} strokeDasharray="3 3" vertical=${false} stroke="#f1f5f9" />
+                                    <${XAxis} dataKey="date" stroke="#94a3b8" tickLine=${false} axisLine=${false} />
+                                    <${YAxis} domain=${['auto', 'auto']} stroke="#94a3b8" tickLine=${false} axisLine=${false} />
+                                    <${Tooltip} contentStyle=${{ borderRadius: '12px', border: 'none', boxShadow: '0 4px 6px -1px rgba(0,0,0,0.1)' }} />
+                                    <${Area} type="monotone" dataKey="weight" name="體重" stroke="#14b8a6" strokeWidth=${3} fillOpacity=${1} fill="url(#colorWeight)" />
+                                </${AreaChart}>
+                            </${ResponsiveContainer}>
+                        </div>
+                    </div>
                 </div>
-            ); 
+            `;
         };
 
+        // =============================================================================
+        // MAIN APP
+        // =============================================================================
         const App = () => {
             const [user, setUser] = useState(null);
+            const [authReady, setAuthReady] = useState(false);
             const [logs, setLogs] = useState([]);
+            const [isLoadingLogs, setIsLoadingLogs] = useState(false);
+            const [isRefreshing, setIsRefreshing] = useState(false);
             const [showModal, setShowModal] = useState(false);
-            const [showLoginModal, setShowLoginModal] = useState(false); 
-            const [isAdmin, setIsAdmin] = useState(false); 
             const [editItem, setEditItem] = useState(null);
             const [activeTab, setActiveTab] = useState('dashboard');
-            const [showExportMenu, setShowExportMenu] = useState(false); 
-            
+            const [showExportMenu, setShowExportMenu] = useState(false);
             const [authError, setAuthError] = useState(null);
             const [saveError, setSaveError] = useState(null);
             const [isSaving, setIsSaving] = useState(false);
+            const [toastMsg, setToastMsg] = useState('');
 
-            useEffect(() => {
-                const storedAdmin = localStorage.getItem('health_log_admin');
-                if (storedAdmin === 'true') setIsAdmin(true);
-
-                if (!isConfigured) return;
-                const init = async () => { try { await signInAnonymously(auth); } catch(e) { console.error("Auth failed", e); setAuthError(`登入失敗: ${e.code} - ${e.message}`); } };
-                init();
-                const unsubscribeAuth = onAuthStateChanged(auth, (u) => {
-                    setUser(u);
-                    if (u) {
-                        setAuthError(null);
-                        const q = query(collection(db, SITE_CONFIG.system.collectionName), orderBy('timestamp', 'desc'), limit(100));
-                        const unsubscribeData = onSnapshot(q, (snapshot) => { setLogs(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }))); }, (err) => { console.error("Firestore Error", err); setAuthError(`讀取資料失敗: ${err.code}。請檢查 Firestore Rules。`); });
-                        return () => unsubscribeData();
-                    }
-                });
-                return () => unsubscribeAuth();
+            const toastTimerRef = useRef(null);
+            const notify = useCallback((msg) => {
+                setToastMsg(msg);
+                if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+                toastTimerRef.current = setTimeout(() => setToastMsg(''), 2500);
             }, []);
 
-            useEffect(() => { if (!isAdmin && activeTab === 'medical') { setActiveTab('dashboard'); } }, [isAdmin, activeTab]);
+            useEffect(() => () => { if (toastTimerRef.current) clearTimeout(toastTimerRef.current); }, []);
 
-            const handleLoginSuccess = () => { setIsAdmin(true); localStorage.setItem('health_log_admin', 'true'); };
-            const handleLock = () => { setIsAdmin(false); localStorage.removeItem('health_log_admin'); };
-            const requireAdmin = (callback) => { if (isAdmin) { callback(); } else { setShowLoginModal(true); } };
+            // 監聽 Firebase Auth（清除舊版不安全旗標，不再自動匿名登入）
+            useEffect(() => {
+                localStorage.removeItem('health_log_admin');
+                if (!isConfigured || !auth) {
+                    setAuthReady(true);
+                    return;
+                }
+                const unsubscribe = onAuthStateChanged(auth, (u) => {
+                    setUser(u);
+                    setAuthReady(true);
+                    if (!u || u.isAnonymous) {
+                        setLogs([]);
+                        clearSessionCache();
+                    }
+                });
+                return () => unsubscribe();
+            }, []);
 
-            const handleSave = async (data) => {
+            const isAdmin = useMemo(() => {
+                if (!user || user.isAnonymous) return false;
+                const allowed = SITE_CONFIG.system.adminEmails || [];
+                if (allowed.length === 0) return true;
+                return allowed.map(e => e.toLowerCase()).includes((user.email || '').toLowerCase());
+            }, [user]);
+
+            // 一次性 getDocs + sessionStorage TTL 快取（0 額外持續連線與重整讀取）
+            const fetchLogs = useCallback(async ({ force = false } = {}) => {
+                if (!db || !isAdmin || !user) return;
+
+                if (!force) {
+                    const cached = readSessionCache(user.uid);
+                    if (cached && cached.isFresh) {
+                        setLogs(cached.logs);
+                        setIsLoadingLogs(false);
+                        return;
+                    }
+                }
+
+                setIsRefreshing(true);
+                setIsLoadingLogs(prev => logs.length === 0 ? true : prev);
+                try {
+                    const q = query(
+                        collection(db, SITE_CONFIG.system.collectionName),
+                        orderBy('timestamp', 'desc'),
+                        limit(SITE_CONFIG.system.maxFetchLimit || 100)
+                    );
+                    const snapshot = await getDocs(q);
+                    const fetched = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+                    setLogs(fetched);
+                    writeSessionCache(user.uid, fetched);
+                    setAuthError(null);
+                    if (force) notify(`已同步最新紀錄（共 ${fetched.length} 筆）`);
+                } catch (err) {
+                    console.error('Firestore Error', err);
+                    const msg = err.code === 'permission-denied'
+                        ? '權限不足：請確認 Firestore Rules 中的 Admin UID 與目前登入帳號一致。'
+                        : `讀取資料失敗：${err.message || err.code}`;
+                    setAuthError(msg);
+                } finally {
+                    setIsLoadingLogs(false);
+                    setIsRefreshing(false);
+                }
+            }, [isAdmin, user, logs.length, notify]);
+
+            useEffect(() => {
+                if (!authReady || !isAdmin || !user) return;
+                const cached = readSessionCache(user.uid);
+                if (cached) setLogs(cached.logs);
+                fetchLogs({ force: false });
+            }, [authReady, isAdmin, user]); // eslint-disable-line
+
+            const handleLogout = useCallback(async () => {
+                if (!auth) return;
+                try {
+                    clearSessionCache();
+                    setLogs([]);
+                    await signOut(auth);
+                    notify('已安全登出並清除暫存資料');
+                } catch (e) {
+                    alert('登出失敗：' + e.message);
+                }
+            }, [notify]);
+
+            const handleSave = useCallback(async (data) => {
+                if (!isAdmin || !user || !db) {
+                    setSaveError('請先以管理員身分登入。');
+                    return;
+                }
                 setIsSaving(true);
                 setSaveError(null);
-                if (!user) { setSaveError("尚未連線至資料庫，請檢查網路或 Firebase 設定。"); setIsSaving(false); return; }
                 try {
-                    if (editItem) { await updateDoc(doc(db, SITE_CONFIG.system.collectionName, editItem.id), data); } else { await addDoc(collection(db, SITE_CONFIG.system.collectionName), data); }
-                    setShowModal(false); setEditItem(null);
-                } catch (e) { console.error("Save Error", e); setSaveError(e.code === 'permission-denied' ? "權限不足。請檢查 Rules。" : e.message); } finally { setIsSaving(false); }
-            };
+                    const colRef = collection(db, SITE_CONFIG.system.collectionName);
+                    if (editItem) {
+                        await updateDoc(doc(colRef, editItem.id), data);
+                        setLogs(prev => {
+                            const next = prev
+                                .map(l => l.id === editItem.id ? { id: editItem.id, ...data } : l)
+                                .sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+                            writeSessionCache(user.uid, next);
+                            return next;
+                        });
+                        notify('紀錄已更新');
+                    } else {
+                        const docRef = await addDoc(colRef, data);
+                        setLogs(prev => {
+                            const next = [{ id: docRef.id, ...data }, ...prev]
+                                .sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+                            writeSessionCache(user.uid, next);
+                            return next;
+                        });
+                        notify('紀錄已儲存');
+                    }
+                    setShowModal(false);
+                    setEditItem(null);
+                } catch (e) {
+                    console.error('Save Error', e);
+                    setSaveError(e.code === 'permission-denied' ? '權限不足或欄位格式不符，請檢查 Firestore Rules 與輸入內容。' : e.message);
+                } finally {
+                    setIsSaving(false);
+                }
+            }, [isAdmin, user, editItem, notify]);
 
-            const handleDelete = async (id) => { if(!confirm("確定要刪除這筆記錄嗎？")) return; try { await deleteDoc(doc(db, SITE_CONFIG.system.collectionName, id)); } catch (e) { alert("刪除失敗: " + e.message); } };
+            const handleDelete = useCallback(async (id) => {
+                if (!isAdmin || !user || !db) return;
+                if (!window.confirm('確定要刪除這筆記錄嗎？')) return;
+                try {
+                    await deleteDoc(doc(db, SITE_CONFIG.system.collectionName, id));
+                    setLogs(prev => {
+                        const next = prev.filter(l => l.id !== id);
+                        writeSessionCache(user.uid, next);
+                        return next;
+                    });
+                    notify('已刪除記錄');
+                } catch (e) {
+                    alert('刪除失敗: ' + e.message);
+                }
+            }, [isAdmin, user, notify]);
 
-            const handleExport = (range) => {
+            const handleExport = useCallback((range) => {
                 const now = new Date();
                 let filteredLogs = [];
                 let filename = '';
 
                 if (range === 'week') {
-                    const day = now.getDay() || 7; 
+                    const day = now.getDay() || 7;
                     const monday = new Date(now);
-                    monday.setHours(0,0,0,0);
+                    monday.setHours(0, 0, 0, 0);
                     monday.setDate(now.getDate() - day + 1);
-                    filteredLogs = logs.filter(l => new Date(l.date) >= monday);
-                    filename = `HealthLog_${now.getFullYear()}-W${Math.ceil((now.getDate() + 6 - now.getDay())/7)}.md`;
+                    filteredLogs = logs.filter(l => new Date(`${l.date}T00:00:00`) >= monday);
+                    filename = `HealthLog_${now.getFullYear()}-W${Math.ceil((now.getDate() + 6 - now.getDay()) / 7)}.md`;
                 } else if (range === 'month') {
-                    const monthPrefix = now.toISOString().slice(0, 7);
-                    filteredLogs = logs.filter(l => l.date.startsWith(monthPrefix));
+                    const monthPrefix = getLocalDateString(now).slice(0, 7);
+                    filteredLogs = logs.filter(l => (l.date || '').startsWith(monthPrefix));
                     filename = `HealthLog_${monthPrefix}.md`;
                 } else {
                     filteredLogs = [...logs];
-                    filename = `HealthLog_All_${now.toISOString().slice(0,10)}.md`;
+                    filename = `HealthLog_All_${getLocalDateString(now)}.md`;
                 }
 
-                if (filteredLogs.length === 0) { alert("該區間無資料可匯出"); setShowExportMenu(false); return; }
+                if (filteredLogs.length === 0) {
+                    alert('該區間無資料可匯出');
+                    setShowExportMenu(false);
+                    return;
+                }
 
                 let content = `# 每日健康日誌\n匯出時間: ${now.toLocaleString()}\n\n`;
                 filteredLogs.forEach(log => {
-                    content += `## ${log.date} (${log.time})\n`;
+                    content += `## ${log.date} (${log.time || ''})\n`;
                     content += `- **生理數據**: 體重 ${log.weight || '-'}kg\n`;
                     if (log.measurements && log.measurements.length > 0) {
                         content += `  - **血壓與心率**:\n`;
-                        log.measurements.forEach(m => content += `    - ${m.period}(${m.time}): BP ${m.sys}/${m.dia}, HR ${m.hr}\n`);
+                        log.measurements.forEach(m => { content += `    - ${m.period}(${m.time}): BP ${m.sys}/${m.dia}, HR ${m.hr}\n`; });
                     } else {
                         content += `  - 血壓: ${log.bp_sys || '-'}/${log.bp_dia || '-'}\n  - 心率: ${log.hr || '-'}\n`;
                     }
-                    
-                    const exercises = log.exercises || (log.exerciseType ? [{type: log.exerciseType, amount: log.exerciseTime, unit: '分'}] : []);
+                    const exercises = log.exercises || (log.exerciseType ? [{ type: log.exerciseType, amount: log.exerciseTime, unit: '分' }] : []);
                     if (exercises.length > 0) {
                         content += `- **運動**:\n`;
-                        exercises.forEach(ex => content += `  - [ ] ${ex.type === '其他' ? ex.customType : ex.type}: ${ex.amount}${ex.unit}\n`);
+                        exercises.forEach(ex => { content += `  - [ ] ${ex.type === '其他' ? ex.customType : ex.type}: ${ex.amount}${ex.unit}\n`; });
                     }
-
                     if (log.meditationTime || log.meditationCount || log.writingTime || log.writingCount) {
                         content += `- **靜心**:\n`;
-                        if (log.meditationTime || log.meditationCount) content += `  - [ ] 靜坐: ${log.meditationTime||0}分 / ${log.meditationCount||0}次\n`;
-                        if (log.writingTime || log.writingCount) content += `  - [ ] 書寫: ${log.writingTime||0}分 / ${log.writingCount||0}次\n`;
+                        if (log.meditationTime || log.meditationCount) content += `  - [ ] 靜坐: ${log.meditationTime || 0}分 / ${log.meditationCount || 0}次\n`;
+                        if (log.writingTime || log.writingCount) content += `  - [ ] 書寫: ${log.writingTime || 0}分 / ${log.writingCount || 0}次\n`;
                     }
-
                     if (log.diet_breakfast || log.diet_lunch || log.diet_dinner || log.diet_others) {
                         content += `- **飲食**:\n`;
                         if (log.diet_breakfast) content += `  - 早餐: ${log.diet_breakfast}\n`;
@@ -580,7 +1121,6 @@ ${JSON.stringify(recentLogs)}
                         if (log.diet_dinner) content += `  - 晚餐: ${log.diet_dinner}\n`;
                         if (log.diet_others) content += `  - 其他: ${log.diet_others}\n`;
                     }
-
                     if (log.notes) content += `- **備註**: ${log.notes}\n`;
                     content += `\n---\n\n`;
                 });
@@ -593,179 +1133,213 @@ ${JSON.stringify(recentLogs)}
                 document.body.appendChild(a);
                 a.click();
                 document.body.removeChild(a);
-                URL.revokeObjectURL(url);
+                setTimeout(() => URL.revokeObjectURL(url), 1000);
                 setShowExportMenu(false);
-            };
+            }, [logs]);
 
-            if (!isConfigured) return <ConfigWarning />;
+            // 所有計算與 Hooks 置於條件 return 之前
+            const today = getLocalDateString();
+            const todayLog = useMemo(() => logs.find(l => l.date === today), [logs, today]);
+            const todayStats = useMemo(() => {
+                return logs.filter(l => l.date === today).reduce((acc, curr) => {
+                    const exerciseMins = (curr.exercises || []).reduce((sum, ex) => sum + (ex.unit === '分' ? Number(ex.amount) : 0), 0);
+                    return {
+                        exercise: acc.exercise + (exerciseMins || Number(curr.exerciseTime) || 0),
+                        meditationTime: acc.meditationTime + (Number(curr.meditationTime) || 0),
+                        meditationCount: acc.meditationCount + (Number(curr.meditationCount) || 0),
+                        writingTime: acc.writingTime + (Number(curr.writingTime) || 0),
+                        writingCount: acc.writingCount + (Number(curr.writingCount) || 0)
+                    };
+                }, { exercise: 0, meditationTime: 0, meditationCount: 0, writingTime: 0, writingCount: 0 });
+            }, [logs, today]);
+
+            if (!isConfigured) return html`<${ConfigWarning} />`;
+            if (!authReady) {
+                return html`
+                    <div className="flex flex-col items-center justify-center h-screen bg-slate-50">
+                        <div className="w-10 h-10 border-4 border-teal-200 border-t-teal-600 rounded-full animate-spin mb-3"></div>
+                        <span className="text-teal-700 text-sm">驗證登入狀態...</span>
+                    </div>
+                `;
+            }
+            if (!isAdmin) {
+                return html`<${PrivateAuthGate} onSuccess=${() => notify('登入成功')} />`;
+            }
 
             const latest = logs[0] || {};
-            const bmi = latest.weight ? (latest.weight / ((170.9/100) * (170.9/100))).toFixed(1) : '--';
+            const heightM = (SITE_CONFIG.app.heightCm || 170.9) / 100;
+            const bmi = latest.weight ? (latest.weight / (heightM * heightM)).toFixed(1) : '--';
             const getBpStatus = (sys, dia) => (!sys || !dia) ? 'neutral' : (sys > 130 || dia > 85 ? 'alert' : (sys > 120 || dia > 80 ? 'warning' : 'good'));
-            const getBmiStatus = (val) => val === '--' ? 'neutral' : (val > 24 ? 'warning' : 'good');
+            const getBmiStatus = (val) => val === '--' ? 'neutral' : (Number(val) > SITE_CONFIG.app.targetValues.bmi ? 'warning' : 'good');
 
-            const today = new Date().toISOString().split('T')[0];
-            const todayLog = logs.find(l => l.date === today);
-            
-            const todayStats = logs.filter(l => l.date === today).reduce((acc, curr) => {
-                const exerciseMins = (curr.exercises || []).reduce((sum, ex) => sum + (ex.unit === '分' ? Number(ex.amount) : 0), 0) + (curr.exerciseTime || 0);
-                return {
-                    exercise: acc.exercise + exerciseMins,
-                    meditationTime: acc.meditationTime + (curr.meditationTime || 0),
-                    meditationCount: acc.meditationCount + (curr.meditationCount || 0),
-                    writingTime: acc.writingTime + (curr.writingTime || 0),
-                    writingCount: acc.writingCount + (curr.writingCount || 0)
-                };
-            }, { exercise: 0, meditationTime: 0, meditationCount: 0, writingTime: 0, writingCount: 0 });
-
-            return (
+            return html`
                 <div className="max-w-md sm:max-w-xl md:max-w-3xl mx-auto min-h-screen bg-slate-50 shadow-2xl overflow-hidden flex flex-col relative">
-                    {/* Header */}
+                    <${Toast} message=${toastMsg} />
+
                     <header className="bg-teal-600 text-white p-6 pb-12 rounded-b-[2.5rem] shadow-lg z-10 relative overflow-hidden">
-                        <div className="absolute top-0 right-0 p-8 opacity-10 transform translate-x-10 -translate-y-10"><Activity size={150} /></div>
+                        <div className="absolute top-0 right-0 p-8 opacity-10 transform translate-x-10 -translate-y-10"><${Activity} size=${150} /></div>
                         <div className="relative z-10 flex justify-between items-center mb-6">
-                            <div><h1 className="text-2xl font-bold flex items-center gap-2"><Activity className="text-teal-200" /> {SITE_CONFIG.app.title}</h1><p className="text-teal-100 text-sm opacity-90">Hello, {SITE_CONFIG.app.user}</p></div>
+                            <div>
+                                <h1 className="text-2xl font-bold flex items-center gap-2"><${Activity} className="text-teal-200" /> ${SITE_CONFIG.app.title}</h1>
+                                <p className="text-teal-100 text-sm opacity-90">Hello, ${SITE_CONFIG.app.user}</p>
+                            </div>
                             <div className="flex gap-2">
-                                <button onClick={isAdmin ? handleLock : () => setShowLoginModal(true)} className="w-10 h-10 rounded-full bg-teal-500/50 flex items-center justify-center border-2 border-teal-400 hover:bg-teal-500 transition-colors">
-                                    {isAdmin ? <Unlock size={18} /> : <Lock size={18} />}
+                                <button type="button" onClick=${() => fetchLogs({ force: true })} disabled=${isRefreshing} className="w-10 h-10 rounded-full bg-teal-500/50 flex items-center justify-center border-2 border-teal-400 hover:bg-teal-500 transition-colors disabled:opacity-50" title="同步最新資料" aria-label="同步最新資料">
+                                    <${RefreshCw} size=${18} className=${isRefreshing ? 'animate-spin' : ''} />
                                 </button>
-                                <div className="w-10 h-10 rounded-full bg-teal-500 flex items-center justify-center border-2 border-teal-400"><User size={20} /></div>
+                                <button type="button" onClick=${handleLogout} className="w-10 h-10 rounded-full bg-teal-500/50 flex items-center justify-center border-2 border-teal-400 hover:bg-rose-500 hover:border-rose-400 transition-colors" title="登出並鎖定" aria-label="登出並鎖定">
+                                    <${LogOut} size=${18} />
+                                </button>
                             </div>
                         </div>
                         <div className="flex justify-between items-end px-2 relative z-30">
-                            <div><span className="text-teal-200 text-xs uppercase tracking-wider font-bold">上次測量</span><p className="text-white font-medium text-lg mt-1">{latest.date || '尚無資料'}</p></div>
-                            <button 
-                                onClick={() => requireAdmin(() => { setEditItem(todayLog || null); setShowModal(true); })}
-                                className={`px-5 py-2.5 rounded-xl font-bold shadow-lg transition-transform flex items-center gap-2 active:scale-95 ${todayLog ? 'bg-indigo-100 text-indigo-600 shadow-indigo-700/20' : 'bg-white text-teal-600 shadow-teal-700/20'}`}
+                            <div>
+                                <span className="text-teal-200 text-xs uppercase tracking-wider font-bold">上次測量</span>
+                                <p className="text-white font-medium text-lg mt-1">${latest.date || (isLoadingLogs ? '讀取中...' : '尚無資料')}</p>
+                            </div>
+                            <button
+                                type="button"
+                                onClick=${() => { setEditItem(todayLog || null); setShowModal(true); }}
+                                className=${`px-5 py-2.5 rounded-xl font-bold shadow-lg transition-transform flex items-center gap-2 active:scale-95 ${todayLog ? 'bg-indigo-100 text-indigo-600 shadow-indigo-700/20' : 'bg-white text-teal-600 shadow-teal-700/20'}`}
                             >
-                                {todayLog ? <Edit2 size={18} strokeWidth={3} /> : <Plus size={18} strokeWidth={3} />}
-                                {todayLog ? '修改今日' : '記錄'}
+                                ${todayLog ? html`<${Edit2} size=${18} strokeWidth=${3} />` : html`<${Plus} size=${18} strokeWidth=${3} />`}
+                                ${todayLog ? '修改今日' : '記錄'}
                             </button>
                         </div>
                     </header>
 
-                    {/* Main Content */}
                     <main className="flex-1 -mt-8 px-4 pb-24 z-20 overflow-y-auto no-scrollbar">
-                        {activeTab === 'dashboard' && (
+                        ${authError && html`
+                            <div className="mb-4 bg-rose-50 border border-rose-200 text-rose-700 p-4 rounded-2xl text-xs font-medium flex items-start gap-2">
+                                <${AlertTriangle} size=${16} className="shrink-0 mt-0.5" />
+                                <span>${authError}</span>
+                            </div>
+                        `}
+
+                        ${activeTab === 'dashboard' && html`
                             <div className="space-y-6 animate-fade-in">
-                                <AIInsightsWidget logs={logs} />
+                                <${AIInsightsWidget} logs=${logs} />
 
                                 <div className="grid grid-cols-2 gap-4">
-                                    <MetricCard title="BMI 指數" value={bmi} unit="" icon={User} status={getBmiStatus(bmi)} colorClass="text-indigo-500" trend={logs.length > 1 ? (logs[0].weight < logs[1].weight ? 'down' : 'up') : null} />
-                                    <MetricCard title="體重" value={latest.weight} unit="kg" icon={Scale} status={latest.weight > SITE_CONFIG.app.targetValues.weight ? 'warning' : 'good'} colorClass="text-teal-500" trend={logs.length > 1 ? (logs[0].weight < logs[1].weight ? 'down' : 'up') : null} />
-                                    <div className="col-span-2"><MetricCard title="血壓 (收縮/舒張)" value={latest.bp_sys ? `${latest.bp_sys}/${latest.bp_dia}` : '--/--'} unit="mmHg" icon={Heart} status={getBpStatus(latest.bp_sys, latest.bp_dia)} colorClass="text-rose-500" trend={logs.length > 1 ? (logs[0].bp_sys < logs[1].bp_sys ? 'down' : 'up') : null} /></div>
+                                    <${MetricCard} title="BMI 指數" value=${bmi} unit="" icon=${User} status=${getBmiStatus(bmi)} colorClass="text-indigo-500" trend=${logs.length > 1 && logs[0].weight && logs[1].weight ? (logs[0].weight < logs[1].weight ? 'down' : (logs[0].weight > logs[1].weight ? 'up' : 'stable')) : null} />
+                                    <${MetricCard} title="體重" value=${latest.weight} unit="kg" icon=${Scale} status=${latest.weight > SITE_CONFIG.app.targetValues.weight ? 'warning' : 'good'} colorClass="text-teal-500" trend=${logs.length > 1 && logs[0].weight && logs[1].weight ? (logs[0].weight < logs[1].weight ? 'down' : (logs[0].weight > logs[1].weight ? 'up' : 'stable')) : null} />
+                                    <div className="col-span-2">
+                                        <${MetricCard} title="血壓 (收縮/舒張)" value=${latest.bp_sys ? `${latest.bp_sys}/${latest.bp_dia}` : '--/--'} unit="mmHg" icon=${Heart} status=${getBpStatus(latest.bp_sys, latest.bp_dia)} colorClass="text-rose-500" trend=${logs.length > 1 && logs[0].bp_sys && logs[1].bp_sys ? (logs[0].bp_sys < logs[1].bp_sys ? 'down' : (logs[0].bp_sys > logs[1].bp_sys ? 'up' : 'stable')) : null} />
+                                    </div>
                                 </div>
+
                                 <div className="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm flex flex-col sm:flex-row justify-between items-center gap-4">
                                     <div className="w-full sm:w-auto"><h4 className="text-sm font-bold text-slate-700 mb-1">今日活動</h4><p className="text-xs text-slate-400">總計統計</p></div>
                                     <div className="flex gap-4 w-full sm:w-auto justify-around">
-                                        <div className="text-center"><Dumbbell size={20} className="mx-auto text-indigo-500 mb-1"/><span className="text-sm font-bold text-slate-700">{todayStats.exercise}</span><span className="text-[10px] text-slate-400 block">分</span></div>
-                                        <div className="text-center"><Flower size={20} className="mx-auto text-purple-500 mb-1"/><div className="flex items-baseline justify-center gap-1"><span className="text-sm font-bold text-slate-700">{todayStats.meditationTime}</span><span className="text-[10px] text-slate-400">分</span></div><span className="text-[10px] text-slate-400 block">{todayStats.meditationCount} 次</span></div>
-                                        <div className="text-center"><PenTool size={20} className="mx-auto text-amber-500 mb-1"/><div className="flex items-baseline justify-center gap-1"><span className="text-sm font-bold text-slate-700">{todayStats.writingTime}</span><span className="text-[10px] text-slate-400">分</span></div><span className="text-[10px] text-slate-400 block">{todayStats.writingCount} 次</span></div>
+                                        <div className="text-center"><${Dumbbell} size=${20} className="mx-auto text-indigo-500 mb-1" /><span className="text-sm font-bold text-slate-700">${todayStats.exercise}</span><span className="text-[10px] text-slate-400 block">分</span></div>
+                                        <div className="text-center"><${Flower} size=${20} className="mx-auto text-purple-500 mb-1" /><div className="flex items-baseline justify-center gap-1"><span className="text-sm font-bold text-slate-700">${todayStats.meditationTime}</span><span className="text-[10px] text-slate-400">分</span></div><span className="text-[10px] text-slate-400 block">${todayStats.meditationCount} 次</span></div>
+                                        <div className="text-center"><${PenTool} size=${20} className="mx-auto text-amber-500 mb-1" /><div className="flex items-baseline justify-center gap-1"><span className="text-sm font-bold text-slate-700">${todayStats.writingTime}</span><span className="text-[10px] text-slate-400">分</span></div><span className="text-[10px] text-slate-400 block">${todayStats.writingCount} 次</span></div>
                                     </div>
                                 </div>
-                                <div className="bg-sky-50 rounded-2xl p-5 border border-sky-100 flex items-start gap-4"><div className="p-2 bg-sky-100 rounded-full text-sky-600 shrink-0"><Droplets size={20} /></div><div><h4 className="font-bold text-sky-800 text-sm mb-1">健康小叮嚀</h4><p className="text-sky-700 text-xs leading-relaxed">記得<strong>多喝水</strong>並<strong>定時用餐</strong>（尤其是早餐），避免高油脂食物。同時注意坐姿，保護脊椎。</p></div></div>
-                                <ChartsSection data={logs} />
-                            </div>
-                        )}
 
-                        {activeTab === 'history' && (
+                                <div className="bg-sky-50 rounded-2xl p-5 border border-sky-100 flex items-start gap-4">
+                                    <div className="p-2 bg-sky-100 rounded-full text-sky-600 shrink-0"><${Droplets} size=${20} /></div>
+                                    <div><h4 className="font-bold text-sky-800 text-sm mb-1">健康小叮嚀</h4><p className="text-sky-700 text-xs leading-relaxed">記得<strong>多喝水</strong>並<strong>定時用餐</strong>（尤其是早餐），避免高油脂食物。同時注意坐姿，保護脊椎。</p></div>
+                                </div>
+
+                                <${ChartsSection} data=${logs} />
+                            </div>
+                        `}
+
+                        ${activeTab === 'history' && html`
                             <div className="space-y-4 animate-fade-in pt-4">
                                 <div className="flex justify-between items-center px-2">
-                                    <h3 className="font-bold text-slate-700">歷史記錄 ({logs.length})</h3>
+                                    <h3 className="font-bold text-slate-700">歷史記錄 (${logs.length})</h3>
                                     <div className="relative">
-                                        <button onClick={() => setShowExportMenu(!showExportMenu)} className="p-2 bg-white text-slate-400 hover:text-teal-600 rounded-full shadow-sm border border-slate-100 transition-colors" title="匯出資料"><Download size={18} /></button>
-                                        {showExportMenu && (
+                                        <button type="button" onClick=${() => setShowExportMenu(!showExportMenu)} className="p-2 bg-white text-slate-400 hover:text-teal-600 rounded-full shadow-sm border border-slate-100 transition-colors" title="匯出資料"><${Download} size=${18} /></button>
+                                        ${showExportMenu && html`
                                             <div className="absolute right-0 top-full mt-2 w-32 bg-white rounded-xl shadow-xl border border-slate-100 overflow-hidden z-50 animate-fade-in">
-                                                <button onClick={() => handleExport('week')} className="w-full px-4 py-3 text-left text-sm text-slate-600 hover:bg-slate-50 border-b border-slate-50">匯出本週</button>
-                                                <button onClick={() => handleExport('month')} className="w-full px-4 py-3 text-left text-sm text-slate-600 hover:bg-slate-50 border-b border-slate-50">匯出本月</button>
-                                                <button onClick={() => handleExport('all')} className="w-full px-4 py-3 text-left text-sm text-slate-600 hover:bg-slate-50">匯出全部</button>
+                                                <button type="button" onClick=${() => handleExport('week')} className="w-full px-4 py-3 text-left text-sm text-slate-600 hover:bg-slate-50 border-b border-slate-50">匯出本週</button>
+                                                <button type="button" onClick=${() => handleExport('month')} className="w-full px-4 py-3 text-left text-sm text-slate-600 hover:bg-slate-50 border-b border-slate-50">匯出本月</button>
+                                                <button type="button" onClick=${() => handleExport('all')} className="w-full px-4 py-3 text-left text-sm text-slate-600 hover:bg-slate-50">匯出全部</button>
                                             </div>
-                                        )}
+                                        `}
                                     </div>
                                 </div>
-                                {logs.map(log => {
-                                    const displayExercises = log.exercises || (log.exerciseType ? [{type: log.exerciseType, amount: log.exerciseTime, unit: '分'}] : []);
+
+                                ${logs.map(log => {
+                                    const displayExercises = log.exercises || (log.exerciseType ? [{ type: log.exerciseType, amount: log.exerciseTime, unit: '分' }] : []);
                                     const hasMeasurements = log.measurements && log.measurements.length > 0;
-                                    
-                                    return (
-                                    <div key={log.id} className="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 flex justify-between items-start group">
-                                        <div className="flex-1">
-                                            <div className="flex items-center gap-2 mb-2"><span className="font-bold text-slate-800">{log.date}</span><span className="text-xs text-slate-400 bg-slate-50 px-2 py-0.5 rounded-full">{log.time}</span></div>
-                                            
-                                            <div className="flex flex-col gap-1.5 text-sm text-slate-600 mb-3">
-                                                {(log.weight) && <span className="flex items-center gap-1.5"><Scale size={14} className="text-teal-500"/> 體重: {log.weight} kg</span>}
-                                                
-                                                {hasMeasurements ? (
-                                                    <div className="flex flex-col gap-1 mt-1">
-                                                        {log.measurements.map((m, i) => (
-                                                            <div key={i} className="flex items-center gap-2 text-xs text-slate-500 bg-slate-50 p-1.5 rounded-lg border border-slate-100">
-                                                                <Heart size={12} className="text-rose-400"/>
-                                                                <span className="font-medium text-slate-600 min-w-[3em]">{m.period}</span>
-                                                                <span className="text-rose-600 font-bold">{m.sys}/{m.dia}</span>
-                                                                <span className="text-sky-500">HR:{m.hr}</span>
-                                                                <span className="text-slate-300 scale-90">{m.time}</span>
-                                                            </div>
-                                                        ))}
-                                                    </div>
-                                                ) : (
-                                                    (log.bp_sys) && <span className="flex items-center gap-1.5"><Heart size={14} className="text-rose-500"/> 血壓: {log.bp_sys}/{log.bp_dia} (HR {log.hr})</span>
-                                                )}
-                                            </div>
-
-                                            <div className="flex flex-wrap gap-2 mb-2">
-                                                {displayExercises.map((ex, i) => (<span key={i} className="inline-flex items-center gap-1 text-[10px] px-2 py-1 bg-indigo-50 text-indigo-600 rounded-lg font-medium border border-indigo-100"><Dumbbell size={10}/> {ex.type === '其他' ? (ex.customType || '其他') : ex.type} {' '}{ex.amount}{ex.unit}</span>))}
-                                                {(log.meditationTime > 0 || log.meditationCount > 0) && (<span className="inline-flex items-center gap-1 text-[10px] px-2 py-1 bg-purple-50 text-purple-600 rounded-lg font-medium border border-purple-100"><Flower size={10}/> 靜坐 {log.meditationTime ? ` ${log.meditationTime}m` : ''} {log.meditationCount ? ` ${log.meditationCount}次` : ''}</span>)}
-                                                {(log.writingTime > 0 || log.writingCount > 0) && (<span className="inline-flex items-center gap-1 text-[10px] px-2 py-1 bg-amber-50 text-amber-600 rounded-lg font-medium border border-amber-100"><PenTool size={10}/> 書寫 {log.writingTime ? ` ${log.writingTime}m` : ''} {log.writingCount ? ` ${log.writingCount}次` : ''}</span>)}
-                                            </div>
-                                            {(log.diet_breakfast || log.diet_lunch || log.diet_dinner || log.diet_others) && (
-                                                <div className="mt-3 pt-3 border-t border-slate-100 text-xs text-slate-500 space-y-1">
-                                                    {log.diet_breakfast && <div className="flex gap-2"><span className="text-orange-400 font-bold w-8 flex items-center gap-1"><Sunrise size={10}/>早餐</span> {log.diet_breakfast}</div>}
-                                                    {log.diet_lunch && <div className="flex gap-2"><span className="text-orange-500 font-bold w-8 flex items-center gap-1"><Sun size={10}/>午餐</span> {log.diet_lunch}</div>}
-                                                    {log.diet_dinner && <div className="flex gap-2"><span className="text-indigo-400 font-bold w-8 flex items-center gap-1"><Sunset size={10}/>晚餐</span> {log.diet_dinner}</div>}
-                                                    {log.diet_others && <div className="flex gap-2"><span className="text-slate-400 font-bold w-8 flex items-center gap-1"><Coffee size={10}/>其他</span> {log.diet_others}</div>}
+                                    return html`
+                                        <div key=${log.id} className="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 flex justify-between items-start group">
+                                            <div className="flex-1">
+                                                <div className="flex items-center gap-2 mb-2"><span className="font-bold text-slate-800">${log.date}</span><span className="text-xs text-slate-400 bg-slate-50 px-2 py-0.5 rounded-full">${log.time}</span></div>
+                                                <div className="flex flex-col gap-1.5 text-sm text-slate-600 mb-3">
+                                                    ${log.weight && html`<span className="flex items-center gap-1.5"><${Scale} size=${14} className="text-teal-500" /> 體重: ${log.weight} kg</span>`}
+                                                    ${hasMeasurements ? html`
+                                                        <div className="flex flex-col gap-1 mt-1">
+                                                            ${log.measurements.map((m, i) => html`
+                                                                <div key=${i} className="flex items-center gap-2 text-xs text-slate-500 bg-slate-50 p-1.5 rounded-lg border border-slate-100">
+                                                                    <${Heart} size=${12} className="text-rose-400" />
+                                                                    <span className="font-medium text-slate-600 min-w-[3em]">${m.period}</span>
+                                                                    <span className="text-rose-600 font-bold">${m.sys}/${m.dia}</span>
+                                                                    <span className="text-sky-500">HR:${m.hr}</span>
+                                                                    <span className="text-slate-300 scale-90">${m.time}</span>
+                                                                </div>
+                                                            `)}
+                                                        </div>
+                                                    ` : (log.bp_sys && html`<span className="flex items-center gap-1.5"><${Heart} size=${14} className="text-rose-500" /> 血壓: ${log.bp_sys}/${log.bp_dia} (HR ${log.hr})</span>`)}
                                                 </div>
-                                            )}
-                                            {log.notes && <p className="text-xs text-slate-400 line-clamp-2 mt-2 pt-2 border-t border-slate-50">{log.notes}</p>}
+                                                <div className="flex flex-wrap gap-2 mb-2">
+                                                    ${displayExercises.map((ex, i) => html`<span key=${i} className="inline-flex items-center gap-1 text-[10px] px-2 py-1 bg-indigo-50 text-indigo-600 rounded-lg font-medium border border-indigo-100"><${Dumbbell} size=${10} /> ${ex.type === '其他' ? (ex.customType || '其他') : ex.type} ${ex.amount}${ex.unit}</span>`)}
+                                                    ${(log.meditationTime > 0 || log.meditationCount > 0) && html`<span className="inline-flex items-center gap-1 text-[10px] px-2 py-1 bg-purple-50 text-purple-600 rounded-lg font-medium border border-purple-100"><${Flower} size=${10} /> 靜坐 ${log.meditationTime ? `${log.meditationTime}m` : ''} ${log.meditationCount ? `${log.meditationCount}次` : ''}</span>`}
+                                                    ${(log.writingTime > 0 || log.writingCount > 0) && html`<span className="inline-flex items-center gap-1 text-[10px] px-2 py-1 bg-amber-50 text-amber-600 rounded-lg font-medium border border-amber-100"><${PenTool} size=${10} /> 書寫 ${log.writingTime ? `${log.writingTime}m` : ''} ${log.writingCount ? `${log.writingCount}次` : ''}</span>`}
+                                                </div>
+                                                ${(log.diet_breakfast || log.diet_lunch || log.diet_dinner || log.diet_others) && html`
+                                                    <div className="mt-3 pt-3 border-t border-slate-100 text-xs text-slate-500 space-y-1">
+                                                        ${log.diet_breakfast && html`<div className="flex gap-2"><span className="text-orange-400 font-bold w-10 flex items-center gap-1"><${Sunrise} size=${10} />早餐</span> ${log.diet_breakfast}</div>`}
+                                                        ${log.diet_lunch && html`<div className="flex gap-2"><span className="text-orange-500 font-bold w-10 flex items-center gap-1"><${Sun} size=${10} />午餐</span> ${log.diet_lunch}</div>`}
+                                                        ${log.diet_dinner && html`<div className="flex gap-2"><span className="text-indigo-400 font-bold w-10 flex items-center gap-1"><${Sunset} size=${10} />晚餐</span> ${log.diet_dinner}</div>`}
+                                                        ${log.diet_others && html`<div className="flex gap-2"><span className="text-slate-400 font-bold w-10 flex items-center gap-1"><${Coffee} size=${10} />其他</span> ${log.diet_others}</div>`}
+                                                    </div>
+                                                `}
+                                                ${log.notes && html`<p className="text-xs text-slate-400 line-clamp-2 mt-2 pt-2 border-t border-slate-50">${log.notes}</p>`}
+                                            </div>
+                                            <div className="flex gap-1 pt-1">
+                                                <button type="button" onClick=${() => { setEditItem(log); setShowModal(true); }} className="p-2 rounded-full text-slate-400 hover:text-teal-600 hover:bg-teal-50 transition-colors" title="編輯"><${Edit2} size=${16} /></button>
+                                                <button type="button" onClick=${() => handleDelete(log.id)} className="p-2 rounded-full text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors" title="刪除"><${Trash2} size=${16} /></button>
+                                            </div>
                                         </div>
-                                        <div className="flex gap-2 pt-1">
-                                            <button onClick={() => requireAdmin(() => { setEditItem(log); setShowModal(true); })} className={`p-2 rounded-full transition-colors ${isAdmin ? 'text-slate-400 hover:text-teal-600 hover:bg-teal-50' : 'text-slate-200 cursor-not-allowed'}`}><Edit2 size={16}/></button>
-                                            <button onClick={() => requireAdmin(() => handleDelete(log.id))} className={`p-2 rounded-full transition-colors ${isAdmin ? 'text-slate-400 hover:text-rose-600 hover:bg-rose-50' : 'text-slate-200 cursor-not-allowed'}`}><Trash2 size={16}/></button>
-                                        </div>
-                                    </div>
-                                    );
+                                    `;
                                 })}
-                                {logs.length === 0 && <div className="text-center py-12 text-slate-400">尚無記錄，點擊下方按鈕開始！</div>}
+                                ${logs.length === 0 && !isLoadingLogs && html`<div className="text-center py-12 text-slate-400">尚無記錄，點擊上方按鈕開始！</div>`}
                             </div>
-                        )}
+                        `}
 
-                        {activeTab === 'medical' && isAdmin && (
+                        ${activeTab === 'medical' && html`
                             <div className="animate-fade-in pt-4">
-                                <MedicalSummary />
-                                <div className="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm"><h3 className="font-bold text-slate-800 mb-4 flex items-center gap-2"><Bone size={20} className="text-slate-500"/> 骨骼與影像檢查</h3><div className="space-y-4 text-sm"><div className="flex items-start gap-3"><div className="w-2 h-2 rounded-full bg-orange-400 mt-2 shrink-0"></div><div><p className="font-bold text-slate-700">腰椎 (L-Spine)</p><p className="text-slate-500">輕微滑脫 (L4 on L5)、骨刺生成。建議加強核心肌群，避免搬重物。</p></div></div><div className="flex items-start gap-3"><div className="w-2 h-2 rounded-full bg-teal-400 mt-2 shrink-0"></div><div><p className="font-bold text-slate-700">骨質密度</p><p className="text-slate-500">T值 1.4，屬於正常骨量。請繼續保持鈣質攝取。</p></div></div></div></div>
+                                <${MedicalSummary} />
+                                <div className="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm">
+                                    <h3 className="font-bold text-slate-800 mb-4 flex items-center gap-2"><${Bone} size=${20} className="text-slate-500" /> 骨骼與影像檢查</h3>
+                                    <div className="space-y-4 text-sm">
+                                        <div className="flex items-start gap-3"><div className="w-2 h-2 rounded-full bg-orange-400 mt-2 shrink-0"></div><div><p className="font-bold text-slate-700">腰椎 (L-Spine)</p><p className="text-slate-500">輕微滑脫 (L4 on L5)、骨刺生成。建議加強核心肌群，避免搬重物。</p></div></div>
+                                        <div className="flex items-start gap-3"><div className="w-2 h-2 rounded-full bg-teal-400 mt-2 shrink-0"></div><div><p className="font-bold text-slate-700">骨質密度</p><p className="text-slate-500">T值 1.4，屬於正常骨量。請繼續保持鈣質攝取。</p></div></div>
+                                    </div>
+                                </div>
                             </div>
-                        )}
+                        `}
                     </main>
 
-                    {/* Navbar */}
                     <nav className="fixed bottom-0 left-0 right-0 bg-white border-t border-slate-200 px-6 py-3 pb-6 sm:pb-3 flex justify-between items-center z-40 max-w-md sm:max-w-xl md:max-w-3xl mx-auto shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)]">
-                        <button onClick={() => setActiveTab('dashboard')} className={`flex flex-col items-center gap-1 transition-colors ${activeTab === 'dashboard' ? 'text-teal-600' : 'text-slate-400'}`}><Activity size={24} strokeWidth={activeTab === 'dashboard' ? 2.5 : 2} /><span className="text-[10px] font-bold">總覽</span></button>
-                        <button onClick={() => setActiveTab('history')} className={`flex flex-col items-center gap-1 transition-colors ${activeTab === 'history' ? 'text-teal-600' : 'text-slate-400'}`}><Calendar size={24} strokeWidth={activeTab === 'history' ? 2.5 : 2} /><span className="text-[10px] font-bold">歷史</span></button>
-                        {isAdmin && (
-                            <button onClick={() => setActiveTab('medical')} className={`flex flex-col items-center gap-1 transition-colors ${activeTab === 'medical' ? 'text-teal-600' : 'text-slate-400'}`}><FileText size={24} strokeWidth={activeTab === 'medical' ? 2.5 : 2} /><span className="text-[10px] font-bold">報告</span></button>
-                        )}
+                        <button type="button" onClick=${() => setActiveTab('dashboard')} className=${`flex flex-col items-center gap-1 transition-colors ${activeTab === 'dashboard' ? 'text-teal-600' : 'text-slate-400'}`}><${Activity} size=${24} strokeWidth=${activeTab === 'dashboard' ? 2.5 : 2} /><span className="text-[10px] font-bold">總覽</span></button>
+                        <button type="button" onClick=${() => setActiveTab('history')} className=${`flex flex-col items-center gap-1 transition-colors ${activeTab === 'history' ? 'text-teal-600' : 'text-slate-400'}`}><${Calendar} size=${24} strokeWidth=${activeTab === 'history' ? 2.5 : 2} /><span className="text-[10px] font-bold">歷史</span></button>
+                        <button type="button" onClick=${() => setActiveTab('medical')} className=${`flex flex-col items-center gap-1 transition-colors ${activeTab === 'medical' ? 'text-teal-600' : 'text-slate-400'}`}><${FileText} size=${24} strokeWidth=${activeTab === 'medical' ? 2.5 : 2} /><span className="text-[10px] font-bold">報告</span></button>
                     </nav>
 
-                    {/* Overlays */}
-                    {showModal && <EntryModal onClose={() => setShowModal(false)} onSave={handleSave} initialData={editItem} isSaving={isSaving} />}
-                    {showLoginModal && <LoginModal onClose={() => setShowLoginModal(false)} onSuccess={handleLoginSuccess} />}
-                    {saveError && <ErrorModal message={saveError} onClose={() => setSaveError(null)} />}
-                    <Diagnostics user={user} error={authError} />
+                    ${showModal && html`<${EntryModal} onClose=${() => { setShowModal(false); setEditItem(null); }} onSave=${handleSave} initialData=${editItem} isSaving=${isSaving} />`}
+                    ${saveError && html`<${ErrorModal} message=${saveError} onClose=${() => setSaveError(null)} />`}
+                    <${Diagnostics} user=${user} error=${authError} />
                 </div>
-            );
+            `;
         };
 
         const root = createRoot(document.getElementById('root'));
-        root.render(<App />);
+        root.render(html`<${App} />`);
     </script>
 </body>
 </html>
